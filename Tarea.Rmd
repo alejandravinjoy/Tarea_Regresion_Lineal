@@ -31,7 +31,7 @@ encontraréis en el aula virtual (con 199 datos y 11 variables).
 library(readxl)
 boston <- read_excel("boston.xlsx")
 head(boston) 
-#colSums(is.na(boston))
+# colSums(is.na(boston))
 dim(boston)
 ```
 
@@ -56,36 +56,127 @@ population en porcentaje).
 1.  **Evalúa el efecto de X sobre crim, gráficamente y numéricamente. Es
     decir, indica como es la relación (fuerza y tipo).**
 
+    **Gráficamente:**
+
     ```{r}
     library(ggplot2)
     ggplot(boston, aes(x = lstat, y = crim)) +
       geom_point(color = "steelblue")+
       labs(
-        title = paste('Relación entre crim y lstat'),
+        title = 'Relación entre crim y lstat',
         x = 'lstat',
         y = 'crim'
       ) 
     ```
 
-    Que observamos gráficamente:\_\_\_
+    Que observamos gráficamente: Se observa una relación positiva. Esto
+    es, a mayor porcentaje de población de bajo estatus (lower status),
+    mayor tasa de criminalidad. Sin embargo, la nube de puntos no es
+    claramente lineal: la mayoría de barrios tienen `crim` cercano a 0 y
+    la dispersión aumenta con `lstat` (heterocedasticidad).
+
+    **Numéricamente:**
 
     ```{r}
     cor.test(boston$crim, boston$lstat)
-
     ```
 
-    Que observamos numéricamente:\_\_\_
-
-    Tenemos un test de correlación con p-valor 2.2e-16
-
-    Valor de coef de correlación de 0.6391
+    Que observamos numéricamente: El coeficiente de correlación de
+    Pearson es 0.6391068, una relación lineal positiva de intensidad
+    moderada-alta. El test de correlación rechaza H0 (p-valor \<
+    2.2e-16), y el intervalo de confianza del 95% es (0.5488017,
+    0.7146676) y no contiene el 0. Esto equivale a que la recta
+    explicaría aproximadamente ρ² ≈ 41% de la variabilidad de crim, lo
+    que anticipa un ajuste lineal mejorable.
 
 2.  **Obtén la recta de mínimos cuadrados. Interpreta los resultados
     obtenidos (coeficientes, significa- tividad,** $R ^2$**, contraste
     del modelo, etc...).**
 
+    ```{r}
+    fit <- lm(crim ~ lstat, data = boston)
+    coefficients(fit)
+    sum(residuals(fit))
+
+    plot(boston$lstat, boston$crim, xlab = "lstat", ylab = "crim")
+    abline(coef = coefficients(fit), col = "red")
+
+    summary(fit)
+    confint(fit)
+    ```
+
+    La recta de mínimos cuadrados es crim = -2.62305 + 0.42834 $\cdot$
+    lstat.
+
+    La suma de los residuos es prácticamente 0 (2.731149e-14), como
+    corresponde al ajuste por mínimos cuadrados con intercepto.
+
+    - Coeficientes:
+
+      - Pendiente (0.42834): por cada punto porcentual más de población
+        de bajo estatus, la tasa de criminalidad esperada aumenta en
+        promedio 0.428 unidades (IC 95%: 0.3559161 a 0.5007709).
+      - Intercepto (-2.62305): sería la criminalidad esperada con lstat
+        = 0. Es negativo, lo cual no tiene sentido real, y además lstat
+        = 0 queda fuera del rango observado , por lo que no tiene
+        interpretación práctica. Se usaría para posicionar correctamente
+        la recta al graficarla.
+
+    - Significatividad: Ambos coeficientes son significativos. El test t
+      de la pendiente da t = 11.663 con p-valor \< 2e-16, y el del
+      intercepto t = -5.723 con p-valor = 3.86e-08. Ninguno de los
+      intervalos de confianza contiene el 0.
+
+    - $R^2$: lstat explica el 40.85% de la variabilidad de crim ($R^2$ =
+      0.4085; $R^2$ ajustado = 0.4055). Es un ajuste moderado: queda sin
+      explicar casi el 60% de la variabilidad. R² coincide con el
+      cuadrado del coeficiente de correlación (0.639² = 0.4085).
+
+    - Contraste del modelo (F): F = 136.03 con 1 y 197 grados de
+      libertad, p-valor = 3.1e-24. Se rechaza H0\~: $\beta_1 = 0$, luego
+      el modelo es globalmente significativo. Esto es, lstat aporta
+      información para explicar crim. En regresión simple $F = t^2$
+      ($11.66^2 = 136.03$), por lo que coincide con el test t de la
+      pendiente.
+
+    - Error estándar residual: 3.40 unidades de crim, elevado frente a
+      la media de crim (1.92), por lo que las predicciones individuales
+      serán poco precisas. Esto, junto con el intercepto negativo,
+      sugiere que el modelo lineal no es del todo adecuado..
+
 3.  **Dibuja el diagrama de dispersión, la recta de regresión y las
     bandas de confianza al 90%.**
+
+    ```{r}
+    # Diagrama de dispersión
+    plot(boston$lstat, boston$crim, xlab = "lstat", ylab = "crim")
+
+    # Recta de regresión
+    abline(coef = coefficients(fit), col = "red")
+
+    # Bandas de confianza al 90% 
+    # Ordenando por lstat para que las líneas salgan bien
+    ord <- order(boston$lstat)
+    ci_E <- predict(fit, interval = "confidence", level = 0.90)
+
+    lines(x = boston$lstat[ord], y = ci_E[ord, "lwr"], col = "blue")
+    lines(x = boston$lstat[ord], y = ci_E[ord, "upr"], col = "blue")
+    ```
+
+    El diagrama muestra una tendencia lineal creciente: a mayor
+    porcentaje de población de bajo estatus (lstat), mayor tasa de
+    criminalidad esperada. Sin embargo, el ajuste es mejorable: la
+    mayoría de los barrios con lstat inferior a 15 tienen una
+    criminalidad próxima a 0, y la dispersión aumenta claramente con
+    lstat (heterocedasticidad comentada anteriormente), con barrios que
+    llegan a valores superiores a 20 y otros con lstat alto pero crim
+    casi nula.
+
+    Las bandas de confianza al 90% son estrechas porque solo miden la
+    incertidumbre sobre la recta (la media de crim para cada lstat), no
+    sobre los datos individuales; por eso dejan fuera a la mayoría de
+    los puntos. Se ensanchan en los extremos de lstat, donde la
+    estimación es menos precisa.
 
 4.  **Realiza un diagnóstico de los residuos. Si falla algunas de las
     condiciones, busca una (o varias) posible solución.**
