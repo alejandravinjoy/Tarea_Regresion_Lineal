@@ -64,12 +64,12 @@ population en porcentaje).
       geom_point(color = "steelblue")+
       labs(
         title = 'Relación entre crim y lstat',
-        x = 'lstat',
+        x = 'lstat (lower status of the population en porcentaje)',
         y = 'crim'
       ) 
     ```
 
-    Que observamos gráficamente: Se observa una relación positiva. Esto
+    Qué observamos gráficamente: Se observa una relación positiva. Esto
     es, a mayor porcentaje de población de bajo estatus (lower status),
     mayor tasa de criminalidad. Sin embargo, la nube de puntos no es
     claramente lineal: la mayoría de barrios tienen `crim` cercano a 0 y
@@ -81,7 +81,7 @@ population en porcentaje).
     cor.test(boston$crim, boston$lstat)
     ```
 
-    Que observamos numéricamente: El coeficiente de correlación de
+    Qué observamos numéricamente: El coeficiente de correlación de
     Pearson es 0.6391068, una relación lineal positiva de intensidad
     moderada-alta. El test de correlación rechaza H0 (p-valor \<
     2.2e-16), y el intervalo de confianza del 95% es (0.5488017,
@@ -90,8 +90,8 @@ population en porcentaje).
     que anticipa un ajuste lineal mejorable.
 
 2.  **Obtén la recta de mínimos cuadrados. Interpreta los resultados
-    obtenidos (coeficientes, significa- tividad,** $R ^2$**, contraste
-    del modelo, etc...).**
+    obtenidos (coeficientes, significatividad,** $R ^2$**, contraste del
+    modelo, etc...).**
 
     ```{r}
     fit <- lm(crim ~ lstat, data = boston)
@@ -129,7 +129,7 @@ population en porcentaje).
 
     - $R^2$: lstat explica el 40.85% de la variabilidad de crim ($R^2$ =
       0.4085; $R^2$ ajustado = 0.4055). Es un ajuste moderado: queda sin
-      explicar casi el 60% de la variabilidad. R² coincide con el
+      explicar casi el 60% de la variabilidad. $R²$ coincide con el
       cuadrado del coeficiente de correlación (0.639² = 0.4085).
 
     - Contraste del modelo (F): F = 136.03 con 1 y 197 grados de
@@ -188,12 +188,153 @@ medv.**
 
 1.  **Evalúa el efecto de medv sobre crim.**
 
+    **Gráficamente:**
+
+    ```{r}
+    ggplot(boston, aes(x = medv, y = crim)) +
+      geom_point(color = "steelblue") +
+      labs(
+        title = 'Relación entre crim y medv',
+        x = 'medv (valor mediano de la vivienda, en miles de dólares)',
+        y = 'crim'
+      )
+    ```
+
+    Qué observamos gráficamente: Se observa una relación negativa: los
+    barrios con viviendas más caras tienen, en general, menor
+    criminalidad. Sin embargo, la nube de puntos no sigue una línea
+    recta, ya que casi todos los barrios con medv alto tienen una
+    criminalidad próxima a 0, mientras que los valores altos de crim
+    aparecen solo en barrios con medv bajo. Además, la dispersión es
+    mucho mayor para valores bajos de medv (heterocedasticidad) y hay
+    algunos barrios con criminalidad muy alta (habría que analizar mejor
+    para ver si son outliers).
+
+    **Numéricamente:**
+
+    ```{r}
+    cor.test(boston$crim, boston$medv)
+    cor.test(boston$crim, boston$medv, method = "spearman")
+    ```
+
+    Qué observamos numéricamente: El coeficiente de correlación de
+    Pearson es -0.5231014, lo que indica una relación lineal negativa
+    moderada. El test rechaza H0: $\rho = 0$ (p-valor = 2.26e-15), por
+    lo que la relación es significativa. La relación es más débil que la
+    de lstat del ejercicio anterior.
+
 2.  **Obtén la recta de mínimos cuadrados. Interpreta los resultados
-    obtenidos (coeficientes, significa- tividad, R2, contraste del
-    modelo, etc...).**
+    obtenidos (coeficientes, significatividad, R2, contraste del modelo,
+    etc...).**
+
+    ```{r}
+    fit2 <- lm(crim ~ medv, data = boston)
+    coefficients(fit2)
+    sum(residuals(fit2))
+
+    plot(boston$medv, boston$crim, xlab = "medv", ylab = "crim")
+    abline(coef = coefficients(fit2), col = "red")
+
+    summary(fit2)
+    confint(fit2)
+    ```
+
+    La recta de mínimos cuadrados es crim = 8.5183 - 0.25498 $\cdot$
+    medv.
+
+    La suma de los residuos es prácticamente 0 (6.195044e-14), como
+    corresponde al ajuste por mínimos cuadrados con intercepto.
+
+    - Coeficientes:
+      - Pendiente (-0.2549801): por cada 1000 dólares más en el valor
+        mediano de la vivienda, la tasa de criminalidad esperada
+        disminuye en promedio unas 0.255 unidades (IC 95%: -0.3133501 a
+        -0.1966102).
+      - Intercepto (8.5183050): sería la criminalidad esperada con medv
+        = 0. Como medv = 0 queda fuera del rango observado, no tiene
+        interpretación práctica. Se usaría para posicionar correctamente
+        la recta al graficarla.
+    - Significatividad: Ambos coeficientes son significativos. El test t
+      de la pendiente da t = -8.615 con p-valor = 2.26e-15, y el del
+      intercepto t = 10.506 con p-valor \< 2e-16. Ninguno de los
+      intervalos de confianza contiene el 0.
+    - $R^2$: medv explica el 27.36% de la variabilidad de crim ($R^2$ =
+      0.2736; $R^2$ ajustado = 0.2699). Es un ajuste bajo: queda sin
+      explicar casi el 73% de la variabilidad. $R^2$ coincide con el
+      cuadrado del coeficiente de correlación (-0.523² = 0.2736).
+    - Contraste del modelo (F): F = 74.21 con 1 y 197 grados de
+      libertad, p-valor = 2.258e-15. Se rechaza H0: $\beta_1 = 0$, luego
+      el modelo es globalmente significativo. Esto es, medv aporta
+      información para explicar crim. En regresión simple $F = t^2$
+      ($(-8.615)^2 = 74.21$), por lo que coincide con el test t de la
+      pendiente.
+    - Error estándar residual: 3.769 unidades de crim, elevado frente a
+      la media de crim (1.92), por lo que las predicciones individuales
+      serán poco precisas. Esto, junto con las predicciones negativas
+      para medv altos y la asimetría de los residuos (máximo 18.5528
+      frente a mínimo -4.1341), sugiere que el modelo lineal no es
+      adecuado.
 
 3.  **Dibuja el diagrama de dispersión, la recta de regresión y las
     bandas de predicción al 90%.**
+
+    ```{r}
+    # Diagrama de dispersión
+    plot(boston$medv, boston$crim, xlab = "medv", ylab = "crim")
+
+    # Recta de regresión
+    abline(coef = coefficients(fit2), col = "red")
+
+    # Bandas de predicción al 90%
+    # Ordenando por medv para que las líneas salgan bien
+    ord <- order(boston$medv)
+    ci_P <- predict(fit2, interval = "prediction", level = 0.90)
+
+    lines(x = boston$medv[ord], y = ci_P[ord, "lwr"], col = "blue")
+    lines(x = boston$medv[ord], y = ci_P[ord, "upr"], col = "blue")
+    ```
+
+    El diagrama muestra una tendencia lineal decreciente: a mayor valor
+    mediano de la vivienda (medv), menor tasa de criminalidad esperada.
+    Sin embargo, el ajuste es mejorable: la mayoría de los barrios con
+    medv grande tienen una criminalidad próxima a 0, y la dispersión
+    aumenta cuando medv disminuye.
+
+    Las bandas de predicción al 90% son mucho más anchas que las de
+    confianza del ejercicio anterior, porque recogen la variabilidad de
+    los barrios individuales y no solo la de la media. Contienen al 95%
+    de los puntos (189 de 199). Los 10 que quedan fuera están por encima
+    de la banda superior y tienen $\text{medv} < 20$, así que el modelo
+    no capta los barrios con criminalidad muy alta, como se puede ver
+    gráficamente. Además, la banda inferior es negativa a partir de medv
+    bastante bajo (valores imposibles para una tasa de criminalidad) y
+    ningún punto queda por debajo de ella, lo que confirma que el modelo
+    lineal no es del todo adecuado para crim.
+
+    Rehagamos esta gráfica para observar los valores de las bandas de
+    predicción ampliando los límites del eje y:
+
+    ```{r}
+    ord <- order(boston$medv)
+    ci_P <- predict(fit2, interval = "prediction", level = 0.90)
+
+    # Diagrama de dispersión
+    plot(boston$medv, boston$crim, xlab = "medv", ylab = "crim",
+         ylim = range(ci_P))
+
+    # Recta de regresión
+    abline(coef = coefficients(fit2), col = "red")
+
+    # Bandas de predicción al 90%
+    lines(x = boston$medv[ord], y = ci_P[ord, "lwr"], col = "blue")
+    lines(x = boston$medv[ord], y = ci_P[ord, "upr"], col = "blue")
+    ```
+
+    Con `ylim` ampliado se ve que llega a un valor aproximado de -10
+    para medv = 50), y ningún punto queda por debajo de ella, cosa que
+    tiene sentido, ya que no podemos tener criminalidad negativa (con
+    esta gráfica, comprobamos efectivamente eso, que no hay criminalidad
+    negativa).
 
 4.  **Realiza un análisis de los residuos.**
 
