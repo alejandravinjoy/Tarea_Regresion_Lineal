@@ -111,38 +111,40 @@ population en porcentaje).
     La suma de los residuos es prácticamente 0 (2.731149e-14), como
     corresponde al ajuste por mínimos cuadrados con intercepto.
 
-    - Coeficientes:
+    -   Coeficientes:
 
-      - Pendiente (0.42834): por cada punto porcentual más de población
-        de bajo estatus, la tasa de criminalidad esperada aumenta en
-        promedio 0.428 unidades (IC 95%: 0.3559161 a 0.5007709).
-      - Intercepto (-2.62305): sería la criminalidad esperada con lstat
-        = 0. Es negativo, lo cual no tiene sentido real, y además lstat
-        = 0 queda fuera del rango observado , por lo que no tiene
-        interpretación práctica. Se usaría para posicionar correctamente
-        la recta al graficarla.
+        -   Pendiente (0.42834): por cada punto porcentual más de
+            población de bajo estatus, la tasa de criminalidad esperada
+            aumenta en promedio 0.428 unidades (IC 95%: 0.3559161 a
+            0.5007709).
+        -   Intercepto (-2.62305): sería la criminalidad esperada con
+            lstat = 0. Es negativo, lo cual no tiene sentido real, y
+            además lstat = 0 queda fuera del rango observado , por lo
+            que no tiene interpretación práctica. Se usaría para
+            posicionar correctamente la recta al graficarla.
 
-    - Significatividad: Ambos coeficientes son significativos. El test t
-      de la pendiente da t = 11.663 con p-valor \< 2e-16, y el del
-      intercepto t = -5.723 con p-valor = 3.86e-08. Ninguno de los
-      intervalos de confianza contiene el 0.
+    -   Significatividad: Ambos coeficientes son significativos. El test
+        t de la pendiente da t = 11.663 con p-valor \< 2e-16, y el del
+        intercepto t = -5.723 con p-valor = 3.86e-08. Ninguno de los
+        intervalos de confianza contiene el 0.
 
-    - $R^2$: lstat explica el 40.85% de la variabilidad de crim ($R^2$ =
-      0.4085; $R^2$ ajustado = 0.4055). Es un ajuste moderado: queda sin
-      explicar casi el 60% de la variabilidad. $R²$ coincide con el
-      cuadrado del coeficiente de correlación (0.639² = 0.4085).
+    -   $R^2$: lstat explica el 40.85% de la variabilidad de crim ($R^2$
+        = 0.4085; $R^2$ ajustado = 0.4055). Es un ajuste moderado: queda
+        sin explicar casi el 60% de la variabilidad. $R²$ coincide con
+        el cuadrado del coeficiente de correlación (0.639² = 0.4085).
 
-    - Contraste del modelo (F): F = 136.03 con 1 y 197 grados de
-      libertad, p-valor = 3.1e-24. Se rechaza H0\~: $\beta_1 = 0$, luego
-      el modelo es globalmente significativo. Esto es, lstat aporta
-      información para explicar crim. En regresión simple $F = t^2$
-      ($11.66^2 = 136.03$), por lo que coincide con el test t de la
-      pendiente.
+    -   Contraste del modelo (F): F = 136.03 con 1 y 197 grados de
+        libertad, p-valor = 3.1e-24. Se rechaza H0\~: $\beta_1 = 0$,
+        luego el modelo es globalmente significativo y existe evidencia
+        estadística de que existe una relación lineal entre crim y
+        lstat. Esto es, lstat aporta información para explicar crim. En
+        regresión simple $F = t^2$ ($11.66^2 = 136.03$), por lo que
+        coincide con el test t de la pendiente.
 
-    - Error estándar residual: 3.40 unidades de crim, elevado frente a
-      la media de crim (1.92), por lo que las predicciones individuales
-      serán poco precisas. Esto, junto con el intercepto negativo,
-      sugiere que el modelo lineal no es del todo adecuado..
+    -   Error estándar residual: 3.40 unidades de crim, elevado frente a
+        la media de crim (1.92), por lo que las predicciones
+        individuales serán poco precisas. Esto, junto con el intercepto
+        negativo, sugiere que el modelo lineal no es del todo adecuado.
 
 3.  **Dibuja el diagrama de dispersión, la recta de regresión y las
     bandas de confianza al 90%.**
@@ -180,6 +182,53 @@ population en porcentaje).
 
 4.  **Realiza un diagnóstico de los residuos. Si falla algunas de las
     condiciones, busca una (o varias) posible solución.**
+
+    Para realizar nuestro diagnóstico queremos comprobar que los
+    residuos cumplen
+
+    -   Linealidad
+
+    -   Homocedasticidad
+
+    -   Normalidad
+
+    Para observar la **linealidad** y la **homocedasticidad** de los
+    residuos representamos gráficamente los residuos vs. valores
+    predichos
+
+    ```{r}
+    plot(fit$fitted.values, fit$residuals, col = "BLUE",
+    xlab = "Predichos", ylab = "Residuos", main = " ")
+    abline(h = 0, lty = 2)
+    ```
+
+    El gráfico de residuos frente a predichos muestra forma de embudo:
+    la dispersión de los residuos aumenta con los valores predichos, por
+    lo que no se cumple la hipótesis de homocedasticidad. Además, los
+    residuos presentan un patrón y son asimétricos, así que la
+    linealidad tampoco está clara.
+
+    Para observar la **normalidad** vamos a representar el qqplot.
+
+    ```{r}
+    qqnorm(fit$residuals, col='BLUE', main='')
+    qqline(fit$residuals)
+    ```
+
+    El qqplot muestra que los residuos se alejan de la diagonal, sobre
+    todo en la cola derecha, que es mucho más pesada de lo esperado bajo
+    normalidad. Esto indica asimetría positiva y presencia de valores
+    extremos, por lo que no podemos asumir la normalidad de los
+    residuos.
+
+    Vamos a comprobarlo con un test de Shapiro-Wilk
+
+    ```{r}
+    shapiro.test(fit$residuals)
+    ```
+
+    Como el p-valor=4.984e-14\<0.05 no podemos asumir la normalidad de
+    los residuos y confirmamos lo que ya se podía ver en el qqplot.
 
 # Ejercicio 2
 
@@ -245,35 +294,35 @@ medv.**
     La suma de los residuos es prácticamente 0 (6.195044e-14), como
     corresponde al ajuste por mínimos cuadrados con intercepto.
 
-    - Coeficientes:
-      - Pendiente (-0.2549801): por cada 1000 dólares más en el valor
-        mediano de la vivienda, la tasa de criminalidad esperada
-        disminuye en promedio unas 0.255 unidades (IC 95%: -0.3133501 a
-        -0.1966102).
-      - Intercepto (8.5183050): sería la criminalidad esperada con medv
-        = 0. Como medv = 0 queda fuera del rango observado, no tiene
-        interpretación práctica. Se usaría para posicionar correctamente
-        la recta al graficarla.
-    - Significatividad: Ambos coeficientes son significativos. El test t
-      de la pendiente da t = -8.615 con p-valor = 2.26e-15, y el del
-      intercepto t = 10.506 con p-valor \< 2e-16. Ninguno de los
-      intervalos de confianza contiene el 0.
-    - $R^2$: medv explica el 27.36% de la variabilidad de crim ($R^2$ =
-      0.2736; $R^2$ ajustado = 0.2699). Es un ajuste bajo: queda sin
-      explicar casi el 73% de la variabilidad. $R^2$ coincide con el
-      cuadrado del coeficiente de correlación (-0.523² = 0.2736).
-    - Contraste del modelo (F): F = 74.21 con 1 y 197 grados de
-      libertad, p-valor = 2.258e-15. Se rechaza H0: $\beta_1 = 0$, luego
-      el modelo es globalmente significativo. Esto es, medv aporta
-      información para explicar crim. En regresión simple $F = t^2$
-      ($(-8.615)^2 = 74.21$), por lo que coincide con el test t de la
-      pendiente.
-    - Error estándar residual: 3.769 unidades de crim, elevado frente a
-      la media de crim (1.92), por lo que las predicciones individuales
-      serán poco precisas. Esto, junto con las predicciones negativas
-      para medv altos y la asimetría de los residuos (máximo 18.5528
-      frente a mínimo -4.1341), sugiere que el modelo lineal no es
-      adecuado.
+    -   Coeficientes:
+        -   Pendiente (-0.2549801): por cada 1000 dólares más en el
+            valor mediano de la vivienda, la tasa de criminalidad
+            esperada disminuye en promedio unas 0.255 unidades (IC 95%:
+            -0.3133501 a -0.1966102).
+        -   Intercepto (8.5183050): sería la criminalidad esperada con
+            medv = 0. Como medv = 0 queda fuera del rango observado, no
+            tiene interpretación práctica. Se usaría para posicionar
+            correctamente la recta al graficarla.
+    -   Significatividad: Ambos coeficientes son significativos. El test
+        t de la pendiente da t = -8.615 con p-valor = 2.26e-15, y el del
+        intercepto t = 10.506 con p-valor \< 2e-16. Ninguno de los
+        intervalos de confianza contiene el 0.
+    -   $R^2$: medv explica el 27.36% de la variabilidad de crim ($R^2$
+        = 0.2736; $R^2$ ajustado = 0.2699). Es un ajuste bajo: queda sin
+        explicar casi el 73% de la variabilidad. $R^2$ coincide con el
+        cuadrado del coeficiente de correlación (-0.523² = 0.2736).
+    -   Contraste del modelo (F): F = 74.21 con 1 y 197 grados de
+        libertad, p-valor = 2.258e-15. Se rechaza H0: $\beta_1 = 0$,
+        luego el modelo es globalmente significativo. Esto es, medv
+        aporta información para explicar crim. En regresión simple
+        $F = t^2$ ($(-8.615)^2 = 74.21$), por lo que coincide con el
+        test t de la pendiente.
+    -   Error estándar residual: 3.769 unidades de crim, elevado frente
+        a la media de crim (1.92), por lo que las predicciones
+        individuales serán poco precisas. Esto, junto con las
+        predicciones negativas para medv altos y la asimetría de los
+        residuos (máximo 18.5528 frente a mínimo -4.1341), sugiere que
+        el modelo lineal no es adecuado.
 
 3.  **Dibuja el diagrama de dispersión, la recta de regresión y las
     bandas de predicción al 90%.**
@@ -338,9 +387,40 @@ medv.**
 
 4.  **Realiza un análisis de los residuos.**
 
+    Veamos la normalidad, linealidad y homocedasticidad de los residuos.
+
+    ```{r,fig.width = 6, fig.height = 5, fig.align = "center"}
+    par(mfrow=c(2,2))
+    plot(fit2)
+    shapiro.test(residuals(fit2))
+    ```
+
+    ¿Qué observamos?
+
+    Los gráficos de diagnóstico muestran que no se cumplen las hipótesis
+    del modelo.
+
+    Residuals vs Fitted presenta curvatura y no presenta dispersión, lo
+    que indica falta de linealidad.
+
+    Scale-Location tiene tendencia creciente y no presenta dispersión,
+    lo que indica heterocedasticidad
+
+    El Q-Q plot muestra una cola derecha pesada, por lo que no se puede
+    asumir normalidad. El test de Shapiro con un p-valor \<0.05 también
+    nos indica que no existe normalidad.
+
+    En Residuals vs Leverage, las observaciones 184, 188 y 189 son
+    atípicas, pero ninguna supera la distancia de Cook de 0.5, por lo
+    que no se consideran influyentes.
+
 5.  **¿Te parece adecuado haber realizado regresión lineal o es
     preferible otro tipo de regresión?. Ajusta el modelo que te parezca
     más adecuado.**
+
+    ```{r}
+
+    ```
 
 6.  **¿Qué tasa de criminalidad se espera para aquellos barrios con un
     precio mediano de la vivienda de 30000 dolares? ¿Y 10000? ¿Y 100000?
