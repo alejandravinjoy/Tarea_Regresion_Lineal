@@ -192,43 +192,260 @@ population en porcentaje).
 
     -   Normalidad
 
-    Para observar la **linealidad** y la **homocedasticidad** de los
-    residuos representamos gráficamente los residuos vs. valores
-    predichos
+    -   Outliers e influyentes
 
-    ```{r}
-    plot(fit$fitted.values, fit$residuals, col = "BLUE",
-    xlab = "Predichos", ylab = "Residuos", main = " ")
-    abline(h = 0, lty = 2)
+    #### Vista general de los gráficos de diagnóstico
+
+    ```{r,fig.width = 6, fig.height = 5, fig.align = "center"}
+    par(mfrow=c(2,2))
+    plot(fit)
     ```
 
-    El gráfico de residuos frente a predichos muestra forma de embudo:
-    la dispersión de los residuos aumenta con los valores predichos, por
-    lo que no se cumple la hipótesis de homocedasticidad. Además, los
-    residuos presentan un patrón y son asimétricos, así que la
-    linealidad tampoco está clara.
+    -   Residuals vs Fitted: la línea roja no es horizontal, sino que
+        baja y luego sube (curvatura), y los residuos se abren a la
+        derecha. Indica falta de **linealidad** y de homocedasticidad.
+    -   Q-Q Residuals: los puntos se alejan de la diagonal, sobre todo
+        en la cola derecha, que es mucho más pesada de lo esperado bajo
+        normalidad (asimetría positiva y valores extremos). No parece
+        haber **normalidad**.
+    -   Scale-Location: la línea roja es creciente. Si hubiera
+        homocedasticidad sería horizontal, así que hay
+        **heterocedasticidad**.
+    -   Residuals vs Leverage: algunas observaciones (las etiquetadas,
+        181, 184, 188 y 189 en nuestra salida) tienen residuos
+        estandarizados grandes (entre 3 y 5). Habrá que comprobar si son
+        outliers y si son influyentes.
 
-    Para observar la **normalidad** vamos a representar el qqplot.
+    #### Linealidad
 
-    ```{r}
-    qqnorm(fit$residuals, col='BLUE', main='')
-    qqline(fit$residuals)
-    ```
-
-    El qqplot muestra que los residuos se alejan de la diagonal, sobre
-    todo en la cola derecha, que es mucho más pesada de lo esperado bajo
-    normalidad. Esto indica asimetría positiva y presencia de valores
-    extremos, por lo que no podemos asumir la normalidad de los
-    residuos.
-
-    Vamos a comprobarlo con un test de Shapiro-Wilk
+    Estandarizamos y estudentizamos los residuos:
 
     ```{r}
-    shapiro.test(fit$residuals)
+    res_sta <- rstandard(fit) # residuos estandarizados
+    res_stu <- rstudent(fit) # residuos estudentizados
+    ggplot(data = boston, aes(x = fitted(fit), y = res_stu)) +
+    geom_point() + geom_smooth(color = "pink", span = 0.4) + geom_hline(yintercept = 0) +
+    labs(y = "Residuos studentizados", x = "Valores ajustados") +
+    theme_bw()
     ```
 
-    Como el p-valor=4.984e-14\<0.05 no podemos asumir la normalidad de
-    los residuos y confirmamos lo que ya se podía ver en el qqplot.
+    En está gráfica de ggplot con los residuos studentizados vs. valores
+    ajustados observamos lo que habíamos visto antes, una curva en forma
+    de u que apunta a que no se cumple la linealidad: la relación entre
+    crim y lstat no es una recta.
+
+    #### **Homocedasticidad**
+
+    Además del gráfico (embudo en Residuals vs Fitted) vamos a realizar
+    el **test de Breusch-Pagan**t para comprobar la heterocedasticidad
+
+    ```{r}
+    library(lmtest)
+    bptest(fit) #H0:homocedasticidad
+    ```
+
+    Como el p-valor \< 0.05 rechazamos H0 y podemos decir que hay
+    evidencia estadistica de heterocedasticidad. La varianza de crim
+    aumenta con el valor ajustado.
+
+    #### **Normalidad**
+
+    Veamos el gráfico QQ , histograma y test de **Shapiro-Wilk** con los
+    residuos studentizados.
+
+    ```{r, fig.width = 7, fig.height = 3.6, fig.align = "center"}
+    par(mfrow = c(1, 2))
+    qqnorm(res_stu, col = "BLUE", main = "")
+    qqline(res_stu)
+    hist(res_stu, breaks = 30, main = "", xlab = "Residuos estudentizados",
+         col = "lightblue")
+    par(mfrow = c(1, 1))
+
+    shapiro.test(res_stu)
+    ```
+
+    Como el p-valor=9.239e-15\<0.05 no podemos asumir la normalidad de
+    los residuos.
+
+    #### Outliers e influyentes
+
+    Un outlier es una observación con un residuo muy grande. Como regla
+    práctica se consideran sospechosos los residuos estudentizados con
+    $|r_i|>3$, y el test `outlierTest()` (paquete `car`) contrasta si el
+    mayor de ellos es un outlier (corrige por Bonferroni el hecho de
+    mirar $n$ observaciones).
+
+    ```{r}
+    library(car)
+
+    sospechosos <- which(abs(res_stu) > 3)
+    data.frame(obs = sospechosos,
+               rstudent = round(res_stu[sospechosos], 2),
+               crim = boston$crim[sospechosos],
+               lstat = boston$lstat[sospechosos])
+
+    outlierTest(fit)   # H0: la observación no es un outlier (usa Bonferroni p < 0.05)
+    ```
+
+    Hay 4 observaciones con $|r_i|>3$.
+
+    Para que un outlier sea influyente (que cambie la recta de forma
+    importante) debe combinar residuo grande con un leverage alto, y eso
+    lo mide la distancia de Cook (preocupa si supera 0.5, y más aún si
+    supera 1).
+
+    ```{r, fig.width = 6, fig.height = 4, fig.align = "center"}
+    cook <- cooks.distance(fit)
+    n <- nobs(fit)
+    sort(cook, decreasing = TRUE)[1:5]      # las 5 mayores
+    which(cook > 4 / n)                     # regla 4/n, más estricta
+
+    plot(fit, which = 4)                    # distancia de Cook por observación
+    abline(h = 4 / n, col = "red", lty = 2)
+    ```
+
+    La mayor distancia de Cook es 0.433 por tanto, las observaciones con
+    residuo grande son outliers, pero no condicionan de forma importante
+    la recta.
+
+    ### Posibles soluciones
+
+    Hemos visto que fallan tanto la linealidad, como la normalidad y la
+    homocedasticidad. ¿Cómo se soluciona?
+
+    Falta de linealidad: se corrige modelando la curvatura, con
+    regresión polinómica o transformando el predictor $X$ (raíz,
+    logaritmo...).
+
+    Heterocedasticidad y asimetría de los residuos: hay que transformar
+    $Y$. Transformar solo $X$ no las soluciona.
+
+    Empezamos transformando lstat:
+
+    #### Modelos con transformaciones de lstat
+
+    ```{r, fig.width = 6, fig.height = 8, fig.align = "center"}
+    library(gridExtra)
+    reg2 <- lm(crim ~ lstat + I(lstat^2), data = boston) #parábola
+    reg3 <- lm(crim ~ lstat + I(sqrt(lstat)), data = boston) #raíz
+    reg4 <- lm(crim ~ lstat + I(log(lstat)), data = boston) #log
+
+    graf_res <- function(m, titulo) {
+      ggplot(boston, aes(x = fitted(m), y = rstudent(m))) +
+        geom_point(shape = 1) +
+        geom_smooth(method = "loess", formula = y ~ x, se = FALSE,
+                    color = "coral", span = 0.4) +
+        geom_hline(yintercept = 0, linetype = 2) +
+        labs(title = titulo, y = "residuos estudentizados", x = "valores ajustados") +
+        theme_bw()
+    }
+
+    grid.arrange(graf_res(reg2, "reg2: lstat + lstat^2"),
+                 graf_res(reg3, "reg3: lstat + sqrt(lstat)"),
+                 graf_res(reg4, "reg4: lstat + log(lstat)"), ncol = 1)
+    ```
+
+    En los tres casos la curva suavizada se aplana respecto al modelo
+    original y se parece más a una recta horizontal, así que la
+    curvatura mejora. Sin embargo, sigue habiendo un abanico de
+    residuos: la dispersión continúa creciendo.
+
+    Para comparar los modelos, como todos contienen a fit se puede usar
+    el t**est F parcial** con cada uno. Entre gre2,reg3 y reg4 no hay
+    anidamiento y usamos el AIC.
+
+    ```{r}
+    anova(fit,reg2) #H0: el término al cuadrado no aporta nada
+    anova(fit,reg3)
+    anova(fit,reg4)
+    AIC(fit,reg2,reg3,reg4)
+    ```
+
+    Observamos en el test F un p-valor = 3.622 e-05 \< 0.05 y rechazamos
+    H0. Por tanto el término al cuadrado si que aporta.
+
+    reg2: p-valor = 3.622 e-05 \< 0.05 , se rechaza $H_0$ y el término
+    cuadrático aporta.
+
+    reg3: p-valor = 3.225 e-05 \< 0.05, se rechaza $H_0$ y el término
+    cuadrático aporta.
+
+    reg4: p-valor = 4.737 e-05 \< 0.05 , se rechaza $H_0$ y el término
+    cuadrático aporta.
+
+    En el AIC, `reg3 y reg 2` tienen los menores valores y mejoran a
+    `fit` en unos 15 puntos (una diferencia mayor que 10 es evidencia
+    clara a favor del de menor AIC).
+
+    Veamos si estan transformaciones han arreglado la
+    heterocedasticidad( **test de Bresush-Pagan** ):
+
+    ```{r}
+    # p-valor de Breusch-Pagan de cada versión
+    bptest(fit)$p.value
+    bptest(reg2)$p.value
+    bptest(reg3)$p.value
+    bptest(reg4)$p.value
+    ```
+
+    Los p-valores de Breusch-Pagan son algo mayores en los modelos
+    nuevos, pero siguen siendo muy pequeños: seguimos teniendo evidencia
+    estadística de heterocedasticidad. Es lo esperable: la
+    heterocedasticidad (y la asimetría) procede de la respuesta, y
+    transformar solo $X$ no la arregla.
+
+    #### Transformación de la respuesta: log(crim)
+
+    `crim` es una tasa positiva y muy asimétrica (muchos barrios cerca
+    de 0 y unos pocos con valores altos), y su variabilidad crece con su
+    nivel. Es el caso típico para transformar con el **logaritmo**.
+    Comprobamos antes que `crim` es siempre positiva (si hubiera ceros
+    habría que usar `log(crim + 1)`).
+
+    ```{r}
+    min(boston$crim)   # debe ser > 0 para poder tomar logaritmos
+
+    reg5 <- lm(log(crim) ~ lstat, data = boston)                 # log-lineal
+    reg6 <- lm(log(crim) ~ log(lstat), data = boston)            # log-log
+    reg7 <- lm(log(crim) ~ lstat + I(lstat^2), data = boston)    # log + parábola
+    ```
+
+    Diágnostico del modelo reg5:
+
+    ```{r, fig.width = 7, fig.height = 6, fig.align = "center"}
+    par(mfrow = c(2, 2))
+    plot(reg5)
+    plot(reg6)
+    plot(reg7)
+    par(mfrow = c(1, 1))
+    ```
+
+    Resumen de los tres modelos
+
+    ```{r}
+    modelos <- list(reg5 = reg5, reg6 = reg6, reg7 = reg7)
+    data.frame(
+      modelo = names(modelos),
+      R2_aj  = sapply(modelos, function(m) summary(m)$adj.r.squared),
+      BP_p   = sapply(modelos, function(m) bptest(m)$p.value),
+      SW_p   = sapply(modelos, function(m) shapiro.test(rstudent(m))$p.value),
+      row.names = NULL
+    )
+    ```
+
+    Podemos ver como los p-valores tanto de el test BP como el de
+    Shapiro han mejorado mucho aunque no llegan a ser mayores a 0.05.
+
+    El modelo `reg5`, `log(crim) ~ lstat`, es el que mejor funciona:
+    tiene el mayor $R^2$ ajustado (0.401) y el mayor p-valor en el test
+    de Breusch-Pagan (0.0165), y es el más sencillo.
+
+    Respecto al modelo original, la normalidad de los residuos mejora de
+    forma muy notable (p-valor de Shapiro-Wilk de 9e-15 a 0.036), y la
+    heterocedasticidad se reduce, aunque ambos contrastes siguen
+    rechazando H0 al 5 %
+
+    Nos quedaríamos entonces con reg5.
 
 # Ejercicio 2
 
