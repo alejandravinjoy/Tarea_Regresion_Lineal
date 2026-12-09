@@ -212,9 +212,9 @@ population en porcentaje).
         homocedasticidad sería horizontal, así que hay
         **heterocedasticidad**.
     -   Residuals vs Leverage: algunas observaciones (las etiquetadas,
-        181, 184, 188 y 189 en nuestra salida) tienen residuos
-        estandarizados grandes (entre 3 y 5). Habrá que comprobar si son
-        outliers y si son influyentes.
+        184, 188 y 189 en nuestra salida) tienen residuos estandarizados
+        grandes (entre 3 y 5). Habrá que comprobar si son outliers y si
+        son influyentes.
 
     #### Linealidad
 
@@ -237,7 +237,7 @@ population en porcentaje).
     #### **Homocedasticidad**
 
     Además del gráfico (embudo en Residuals vs Fitted) vamos a realizar
-    el **test de Breusch-Pagan**t para comprobar la heterocedasticidad
+    el **test de Breusch-Pagan** para comprobar la heterocedasticidad
 
     ```{r}
     library(lmtest)
@@ -308,7 +308,93 @@ population en porcentaje).
     residuo grande son outliers, pero no condicionan de forma importante
     la recta.
 
-    ### Posibles soluciones
+    Veámoslo también visualmente con líneas en 3 ,4 y 5:
+
+    ```{r, fig.width = 6, fig.height = 4, fig.align = "center"}
+    plot(fitted(fit), abs(res_stu), xlab = "Valores ajustados",
+         ylab = "|residuo estudentizado|", main = "Residuos vs ajustados")
+    abline(h = 3, lwd = 1, col = "red")
+    abline(h = 4, lwd = 2, col = "red")
+    abline(h = 5, lwd = 4, col = "red")
+    ```
+
+    ### Leverage
+
+    Hemos observado como los outliers no superan el 0.5 en la distancia
+    de Cook. Veamos cuánto leverage tienen, ya que una observación
+    influyente cuando es extrema en los predictores (leverage) y además
+    no sigue la tendencia (outlier).
+
+    El leverage $h_i$ mide lo extrema que es una observación en el
+    predictor. El leverage medio es $(p+1)/n$ y se considera que un dato
+    merece atención si si $h_i > 2(p+1)/n$ y que es claramente alto si
+    $h_i > 3(p+1)/n$.
+
+    ```{r}
+    n <- nrow(boston)
+    p1 <- length(coef(fit)) # p + 1 = 2 parámetros
+    sum(hatvalues(fit)) # debe ser p + 1 = 2
+
+    plot(fitted(fit), hatvalues(fit), main = "leverages vs fitted",
+    xlab = "Valores ajustados", ylab = "Leverage")
+    abline(h = 2 * p1 / n, col = "red", lwd = 1) # umbral 2(p+1)/n
+    abline(h = 3 * p1 / n, col = "red", lwd = 3) # umbral 3(p+1)/n
+    ```
+
+    Hay 14 observaciones con leverage mayor que $2(p+1)/n=0.0201$ y 10
+    observaciones con leverage mayor a $3(p+1)/n=0.0301$ .
+
+    Estos datos corresponden a los barrios con valores más extremos de
+    lstat.
+
+    Los outliers detectados antes ("181, 184, 188, 189") tiene leverage
+    ("0.006, 0.025, 0.041, 0.058")
+
+    ### Distancia de Cook y Leverage
+
+    En la práctica se miran las observaciones que destacan claramente
+    del resto aunque tengan distancia de Cook por debajo del 1. Veamos:
+
+    ```{r}
+    influencePlot(fit)
+    summary(influence.measures(fit))
+    ```
+
+    Según la distancia de Cook las observaciones 184, 188 y 189 son las
+    más influyentes. Vamos a reajustar el modelo sin ellas:
+
+    ### Reajuste sin influyentes
+
+    ```{r}
+    influyentes <- order(cook, decreasing = TRUE)[1:3]   # posiciones con mayor Cook
+    influyentes                                          # 188, 189, 184
+    fit_sin <- update(fit, data = boston[-influyentes, ])
+    rbind(con_todas = coef(fit), sin_influyentes = coef(fit_sin))
+    c(R2_con = summary(fit)$r.squared, R2_sin = summary(fit_sin)$r.squared,
+      sigma_con = sigma(fit), sigma_sin = sigma(fit_sin))
+    ```
+
+    Al quitar las observaciones 184, 188 y 189, la pendiente pasa de
+    0.428 a 0.332, una reducción del 22 %. Este valor queda incluso
+    fuera del intervalo de confianza al 95 % del modelo original (0.356,
+    0.501). El error estándar residual baja de 3.40 a 2.86, como era de
+    esperar al quitar puntos muy alejados de la recta.
+
+    En cambio, el $R^2$ baja de 0.408 a 0.347. Estas tres observaciones
+    tienen `lstat` alto y `crim` muy alto, es decir, van en la misma
+    dirección que la recta: tiran de ella hacia arriba por la derecha y
+    hacen que parezca explicar más variabilidad de la que explica para
+    el resto de barrios.
+
+    Por tanto, aunque ninguna supera una distancia de Cook de 0.5, el
+    modelo **no es robusto** frente a ellas. El signo de la relación se
+    mantiene (más `lstat`, más criminalidad), pero su magnitud depende
+    de forma apreciable de solo 3 barrios de 199. No las eliminamos,
+    porque no hay evidencia de que sean errores. Esto refuerza la idea
+    de que el modelo lineal sobre `crim` no es adecuado y de que
+    conviene transformar la respuesta.
+
+    ## Posibles soluciones
 
     Hemos visto que fallan tanto la linealidad, como la normalidad y la
     homocedasticidad. ¿Cómo se soluciona?
@@ -320,15 +406,69 @@ population en porcentaje).
     Heterocedasticidad y asimetría de los residuos: hay que transformar
     $Y$. Transformar solo $X$ no las soluciona.
 
-    Empezamos transformando lstat:
+    Como se indica en los apuntes, la mejor estrategia es empezar
+    intentando arreglar la heterocedasticidad. Esto se consigue con
+    transformaciones de la variable $y$ , en nuestro caso crim.
 
-    #### Modelos con transformaciones de lstat
+    ### Modelos con transformaciones de crim
+
+    Como `crim`\`es estrictamente positiva, usamos la familia de
+    **Box-cox** para elegir la transformación:
+
+    $g(y\mid\lambda) = \frac{y^\lambda - 1}{\lambda}$ si
+    $\lambda \neq 0$ y $g(y\mid 0) = \ln y$.
+
+    Donde el valor de $\lambda$ se elige por máxima verosimilitud.
+
+    ```{r}
+    min(boston$crim)   # debe ser > 0 para Box-Cox y para el logaritmo
+    b <- boxcox(fit, lambda = seq(-1, 1, length = 100))
+    lambda <- b$x[which.max(b$y)] # lambda que maximiza la verosimilitud
+    lambda
+    ```
+
+    Podemos observar como el estado de máxima veroslimilitud está cerca
+    de -0.1 y el intervalo de confianza no contiene el 0, pero está muy
+    cerca de este. Por tanto optamos por la transformación del logaritmo
+    que es cóncava fuerte ($\lambda=0$).
+
+    ```{r, fig.width = 6, fig.height = 5, fig.align = "center"}
+    reg2 <- lm(log(crim) ~ lstat, data = boston)
+    summary(reg2)
+    par(mfrow = c(2, 2))
+    plot(reg2)
+
+    #shapiro
+    c(SW_fit  = shapiro.test(rstudent(fit))$p.value,
+      SW_reg2 = shapiro.test(rstudent(reg2))$p.value)
+
+    #breusch-pagan
+    c(BP_fit  = bptest(fit)$p.value,  BP_reg2 = bptest(reg2)$p.value)
+    ```
+
+    Comparado con `fit`, el diagnóstico de reg2 mejora claramente:
+
+    -   **Linealidad:** la línea roja de Residuals vs Fitted es casi
+        horizontal; desaparece la curvatura en forma de U.
+    -   **Homocedasticidad:** ya no hay embudo y Scale-Location solo
+        muestra una ligera ondulación. Breusch-Pagan aún rechaza (p =
+        0.0165), pero la heterocedasticidad es leve.
+    -   **Normalidad:** los puntos del Q-Q siguen la diagonal y solo se
+        separan un poco en los extremos. El p-valor de Shapiro-Wilk pasa
+        de 9.24e-15 a 0.036. Todavía rechaza, pero por muy poco.
+    -   **Outliers e influyentes:** ningún residuo supera 3 en valor
+        absoluto y ningún punto se acerca a las curvas de la distancia
+        de Cook.
+
+    Con la respuesta ya transformada, vamos a probar modelar
+    transformando lstat.
+
+    ### Modelos con transformaciones de lstat
 
     ```{r, fig.width = 6, fig.height = 8, fig.align = "center"}
     library(gridExtra)
-    reg2 <- lm(crim ~ lstat + I(lstat^2), data = boston) #parábola
-    reg3 <- lm(crim ~ lstat + I(sqrt(lstat)), data = boston) #raíz
-    reg4 <- lm(crim ~ lstat + I(log(lstat)), data = boston) #log
+    reg3 <- lm(log(crim) ~ lstat + I(lstat^2), data = boston) #parábola
+    reg4 <- lm(log(crim) ~ lstat + I(log(lstat)), data = boston) #log
 
     graf_res <- function(m, titulo) {
       ggplot(boston, aes(x = fitted(m), y = rstudent(m))) +
@@ -340,112 +480,28 @@ population en porcentaje).
         theme_bw()
     }
 
-    grid.arrange(graf_res(reg2, "reg2: lstat + lstat^2"),
-                 graf_res(reg3, "reg3: lstat + sqrt(lstat)"),
-                 graf_res(reg4, "reg4: lstat + log(lstat)"), ncol = 1)
+    grid.arrange(graf_res(reg2, "reg2: log(crim) ~ lstat"),
+                 graf_res(reg3, "reg3: log(crim) ~ log(lstat)"),
+                 graf_res(reg4, "reg4: log(crim) ~ lstat + lstat^2"), ncol = 1)
     ```
 
-    En los tres casos la curva suavizada se aplana respecto al modelo
-    original y se parece más a una recta horizontal, así que la
-    curvatura mejora. Sin embargo, sigue habiendo un abanico de
-    residuos: la dispersión continúa creciendo.
-
-    Para comparar los modelos, como todos contienen a fit se puede usar
-    el t**est F parcial** con cada uno. Entre gre2,reg3 y reg4 no hay
-    anidamiento y usamos el AIC.
+    Comparamos los modelos con AIC, ya que no son anidados.
 
     ```{r}
-    anova(fit,reg2) #H0: el término al cuadrado no aporta nada
-    anova(fit,reg3)
-    anova(fit,reg4)
     AIC(fit,reg2,reg3,reg4)
     ```
 
-    Observamos en el test F un p-valor = 3.622 e-05 \< 0.05 y rechazamos
-    H0. Por tanto el término al cuadrado si que aporta.
+    Entre los modelos con `log(crim)`, el de menor AIC es reg2
+    (`log(crim) ~ lstat`, AIC = 711.3). Los modelos que añaden una
+    transformación de `lstat` (reg3 y reg4) tienen un AIC algo mayor
+    (713.0 y 713.3). La diferencia, de unos 2 puntos, es justo la
+    penalización por el parámetro extra: el término añadido apenas
+    reduce el error.
 
-    reg2: p-valor = 3.622 e-05 \< 0.05 , se rechaza $H_0$ y el término
-    cuadrático aporta.
-
-    reg3: p-valor = 3.225 e-05 \< 0.05, se rechaza $H_0$ y el término
-    cuadrático aporta.
-
-    reg4: p-valor = 4.737 e-05 \< 0.05 , se rechaza $H_0$ y el término
-    cuadrático aporta.
-
-    En el AIC, `reg3 y reg 2` tienen los menores valores y mejoran a
-    `fit` en unos 15 puntos (una diferencia mayor que 10 es evidencia
-    clara a favor del de menor AIC).
-
-    Veamos si estan transformaciones han arreglado la
-    heterocedasticidad( **test de Bresush-Pagan** ):
-
-    ```{r}
-    # p-valor de Breusch-Pagan de cada versión
-    bptest(fit)$p.value
-    bptest(reg2)$p.value
-    bptest(reg3)$p.value
-    bptest(reg4)$p.value
-    ```
-
-    Los p-valores de Breusch-Pagan son algo mayores en los modelos
-    nuevos, pero siguen siendo muy pequeños: seguimos teniendo evidencia
-    estadística de heterocedasticidad. Es lo esperable: la
-    heterocedasticidad (y la asimetría) procede de la respuesta, y
-    transformar solo $X$ no la arregla.
-
-    #### Transformación de la respuesta: log(crim)
-
-    `crim` es una tasa positiva y muy asimétrica (muchos barrios cerca
-    de 0 y unos pocos con valores altos), y su variabilidad crece con su
-    nivel. Es el caso típico para transformar con el **logaritmo**.
-    Comprobamos antes que `crim` es siempre positiva (si hubiera ceros
-    habría que usar `log(crim + 1)`).
-
-    ```{r}
-    min(boston$crim)   # debe ser > 0 para poder tomar logaritmos
-
-    reg5 <- lm(log(crim) ~ lstat, data = boston)                 # log-lineal
-    reg6 <- lm(log(crim) ~ log(lstat), data = boston)            # log-log
-    reg7 <- lm(log(crim) ~ lstat + I(lstat^2), data = boston)    # log + parábola
-    ```
-
-    Diágnostico del modelo reg5:
-
-    ```{r, fig.width = 7, fig.height = 6, fig.align = "center"}
-    par(mfrow = c(2, 2))
-    plot(reg5)
-    plot(reg6)
-    plot(reg7)
-    par(mfrow = c(1, 1))
-    ```
-
-    Resumen de los tres modelos
-
-    ```{r}
-    modelos <- list(reg5 = reg5, reg6 = reg6, reg7 = reg7)
-    data.frame(
-      modelo = names(modelos),
-      R2_aj  = sapply(modelos, function(m) summary(m)$adj.r.squared),
-      BP_p   = sapply(modelos, function(m) bptest(m)$p.value),
-      SW_p   = sapply(modelos, function(m) shapiro.test(rstudent(m))$p.value),
-      row.names = NULL
-    )
-    ```
-
-    Podemos ver como los p-valores tanto de el test BP como el de
-    Shapiro han mejorado mucho aunque no llegan a ser mayores a 0.05.
-
-    El modelo `reg5`, `log(crim) ~ lstat`, es el que mejor funciona:
-    tiene el mayor $R^2$ ajustado (0.401) y el mayor p-valor en el test
-    de Breusch-Pagan (0.0165), y es el más sencillo.
-
-    Respecto al modelo original, la normalidad de los residuos mejora de
-    forma muy notable (p-valor de Shapiro-Wilk de 9e-15 a 0.036), y la
-    heterocedasticidad se reduce, aunque ambos contrastes siguen
-    rechazando H0 al 5 %
-
-    Nos quedaríamos entonces con reg5.
+    Por tanto, una vez transformada la respuesta, **no hace falta
+    transformar `lstat`**: la curvatura desaparece al tomar logaritmos,
+    como ya se veía en el gráfico de residuos. Nos quedamos con el
+    modelo más sencillo e interpretable, `log(crim) ~ lstat`.
 
 # Ejercicio 2
 
@@ -604,44 +660,304 @@ medv.**
 
 4.  **Realiza un análisis de los residuos.**
 
-    Veamos la normalidad, linealidad y homocedasticidad de los residuos.
+    Comprobamos, como en el ejercicio 1, que los residuos cumplen
+
+    -   Linealidad
+
+    -   Homocedasticidad
+
+    -   Normalidad
+
+    -   Outliers e influyentes
+
+    ### Vista general de los gráficos de diagnóstico
 
     ```{r,fig.width = 6, fig.height = 5, fig.align = "center"}
     par(mfrow=c(2,2))
     plot(fit2)
-    shapiro.test(residuals(fit2))
+
     ```
 
-    ¿Qué observamos?
-
     Los gráficos de diagnóstico muestran que no se cumplen las hipótesis
-    del modelo.
+    del modelo:
 
-    Residuals vs Fitted presenta curvatura y no presenta dispersión, lo
-    que indica falta de linealidad.
+    -   Residuals vs Fitted: la línea roja presenta curvatura y la
+        dispersión no es constante (los residuos se abren hacia los
+        valores ajustados altos, que corresponden a medv bajo). Indica
+        falta de linealidad y heterocedasticidad.
+    -   Q-Q Residuals: cola derecha pesada (asimetría positiva), no hay
+        normalidad.
+    -   Scale-Location: tendencia creciente, lo que indica
+        heterocedasticidad.
+    -   Residuals vs Leverage: las observaciones 184, 188 y 189 tienen
+        residuos grandes, pero ninguna supera la distancia de Cook de
+        0.5.
 
-    Scale-Location tiene tendencia creciente y no presenta dispersión,
-    lo que indica heterocedasticidad
+    ### Linealidad
 
-    El Q-Q plot muestra una cola derecha pesada, por lo que no se puede
-    asumir normalidad. El test de Shapiro con un p-valor \<0.05 también
-    nos indica que no existe normalidad.
+    ```{r}
+    res_stu2 <- rstudent(fit2) # residuos estudentizados
+    ggplot(data = boston, aes(x = fitted(fit2), y = res_stu2)) +
+      geom_point() + geom_smooth(color = "pink", span = 0.4) +
+      geom_hline(yintercept = 0) +
+      labs(y = "Residuos studentizados", x = "Valores ajustados") +
+      theme_bw()
+    ```
 
-    En Residuals vs Leverage, las observaciones 184, 188 y 189 son
-    atípicas, pero ninguna supera la distancia de Cook de 0.5, por lo
-    que no se consideran influyentes.
+    La curva suavizada no es horizontal, por tanto no existe linealidad.
+
+    ### Homocedasticidad
+
+    ```{r}
+    bptest(fit2) # H0: homocedasticidad
+    ```
+
+    El p-valor=3.981e-06 \< 0.05 y rechazamos H0. Hay evidencia
+    estadística de heterocedasticidad.
+
+    ### Normalidad
+
+    ```{r}
+    shapiro.test(res_stu2)
+    ```
+
+    En el gráfico QQ podíamos observar colas pesadas y como el p-valor
+    del test de Shapiro es \<2.2e-16 , rechazamos H0 y no podemos asumir
+    normalidad.
+
+    ### Outliers
+
+    ```{r}
+    sospechosos2 <- which(abs(res_stu2) > 3)
+    data.frame(obs = sospechosos2,
+               rstudent = round(res_stu2[sospechosos2], 2),
+               crim = boston$crim[sospechosos2],
+               medv = boston$medv[sospechosos2])
+
+    outlierTest(fit2)   # H0: la observación no es un outlier (Bonferroni)
+    ```
+
+    Hay 5 observaciones con $|r_i|>3$ (181,184,186,188,189)
+
+    ```{r, fig.width = 6, fig.height = 4, fig.align = "center"}
+    plot(fitted(fit2), abs(res_stu2), xlab = "Valores ajustados",
+         ylab = "|residuo estudentizado|", main = "Residuos vs ajustados")
+    abline(h = 3, lwd = 1, col = "red")
+    abline(h = 4, lwd = 2, col = "red")
+    abline(h = 5, lwd = 4, col = "red")
+    ```
+
+    ### Distancia de Cook
+
+    ```{r, fig.width = 6, fig.height = 4, fig.align = "center"}
+    cook2 <- cooks.distance(fit2)
+    n2 <- nobs(fit2)
+    sort(cook2, decreasing = TRUE)[1:5]      # las 5 mayores
+    which(cook2 > 4 / n2)                    # regla 4/n, más estricta
+
+    plot(fit2, which = 4)
+    abline(h = 4 / n2, col = "red", lty = 2)
+    ```
+
+    La mayor distacia de Cook es 0.247, por tanto ninguna observación
+    super el umbral de 0.5.
+
+    ### Leverage
+
+    ```{r, fig.width = 6, fig.height = 4, fig.align = "center"}
+    p12 <- length(coef(fit2))  # p + 1 = 2 parámetros
+    h2 <- hatvalues(fit2)
+    c(umbral_2 = 2 * p12 / n2, umbral_3 = 3 * p12 / n2)
+
+    plot(fitted(fit2), h2, main = "leverages vs fitted",
+         xlab = "Valores ajustados", ylab = "Leverage")
+    abline(h = 2 * p12 / n2, col = "red", lwd = 1)
+    abline(h = 3 * p12 / n2, col = "red", lwd = 3)
+
+    round(h2[sospechosos2], 3)  # leverage de los outliers
+    ```
+
+    Hay 22 observaciones con leverage mayor a $2(p+1)/n=0.0201$ y 7
+    observaciones por encima de $3(p+1)/n=0.0302$
+
+    ### Distancia de Cook y Leverage
+
+    ```{r}
+    influencePlot(fit2)
+    summary(influence.measures(fit2))
+    ```
+
+    ### Reajuste sin influyentes
+
+    Reajustamos el modelo sin las tres observaciones con mayor distancia
+    de Cook (184,188,189), para ver si los resultados dependen de ellas:
+
+    ```{r}
+    influyentes2 <- order(cook2, decreasing = TRUE)[1:3]
+    influyentes2
+    fit2_sin <- update(fit2, data = boston[-influyentes2, ])
+    rbind(con_todas = coef(fit2), sin_influyentes = coef(fit2_sin))
+    c(R2_con = summary(fit2)$r.squared, R2_sin = summary(fit2_sin)$r.squared,
+      sigma_con = sigma(fit2), sigma_sin = sigma(fit2_sin))
+    ```
+
+    Las tres observaciones más influyentes son las mismas que en el
+    ejercicio 1 (184, 188 y 189). Al quitarlas, la pendiente pasa de
+    -0.255 a -0.201, es decir, el efecto de medv se reduce un 21 % en
+    valor absoluto. El nuevo valor queda justo dentro del intervalo de
+    confianza al 95 % de la pendiente original (-0.313, -0.197), pero
+    muy cerca de su límite superior. El error estándar residual baja de
+    3.77 a 3.05, como era de esperar al quitar puntos muy alejados de la
+    recta.
+
+    El $R^2$ baja de 0.274 a 0.259: estas observaciones siguen la
+    dirección de la recta (medv bajo, crim alta) y hacen que parezca
+    explicar más variabilidad de la que explica para el resto de
+    barrios.
+
+    Por tanto, el signo de la relación se mantiene (más medv, menos
+    criminalidad), pero su magnitud depende de forma apreciable de solo
+    3 barrios de 199. No las eliminamos, porque no hay evidencia de que
+    sean errores, pero esto refuerza que conviene transformar la
+    respuesta, como en el ejercicio 1.
 
 5.  **¿Te parece adecuado haber realizado regresión lineal o es
     preferible otro tipo de regresión?. Ajusta el modelo que te parezca
     más adecuado.**
 
+    La regresión lineal no es adecuada, ya que fallan la linealidad, la
+    homocedasticidad y la normalidad, el $R^2$ es bajo (0.27) y el
+    modelo predice tasas de criminalidad negativas para medv alto, cosa
+    imposible.
+
+    ### Modelos con transformaciones de crim
+
+    Vamos a seguir el mismo patrón que en el ejercicio 1. Primero
+    arreglamos la heterocedasticidad transformando crim.
+
+    Usamos **Box-Cox** para elegir la transformación:
+
     ```{r}
+    b2 <- boxcox(fit2, lambda = seq(-1, 1, length = 100))
+    lambda2 <- b2$x[which.max(b2$y)]  # lambda que maximiza la verosimilitud
+    lambda2
+    ```
+
+    El $\lambda$ óptimo está otra vez cerca del -0.1. El intervalo de
+    confianza 95% no contiene el 0 pero está muy cerca de este. Por
+    tanto, optamos por el logaritmo
+
+    ```{r, fig.width = 6, fig.height = 5, fig.align = "center"}
+    m2 <- lm(log(crim) ~ medv, data = boston)
+    summary(m2)
+    par(mfrow = c(2, 2))
+    plot(m2)
+    par(mfrow = c(1, 1))
+
+    #shapiro
+    c(SW_fit2 = shapiro.test(rstudent(fit2))$p.value,
+      SW_m2   = shapiro.test(rstudent(m2))$p.value)
+
+    #breusch-pagan
+    c(BP_fit2 = bptest(fit2)$p.value, BP_m2 = bptest(m2)$p.value)
+
+    # outliers
+    which(abs(rstudent(m2)) > 3)
+    max(cooks.distance(m2))
 
     ```
+
+    Comparado con fit2, el diagnóstico de m2 mejora claramente, salvo en
+    la linealidad:
+
+    -   **Homocedasticidad:** el p-valor de Breusch-Pagan pasa de
+        3.98e-06 a 0.889. Ya no se rechaza.
+    -   **Normalidad:** el p-valor de Shapiro-Wilk pasa de 6.9e-18 a
+        1.8e-04. Mejora mucho, aunque todavía se rechaza.
+    -   **Outliers e influyentes:** ningún residuo supera 3 en valor
+        absoluto y la distancia de Cook máxima es 0.097.
+    -   **Linealidad:** no se arregla. En Residuals vs Fitted sigue
+        habiendo una clara forma de U, así que probamos a transformar
+        medv.
+
+    Probamos ahora a transformar medv.
+
+    ### Modelos con transformaciones de medv
+
+    ```{r, fig.width = 6, fig.height = 8, fig.align = "center"}
+    m3 <- lm(log(crim) ~ log(medv), data = boston)           # log-log
+    m4 <- lm(log(crim) ~ medv + I(medv^2), data = boston)    # parábola
+
+    grid.arrange(graf_res(m2, "m2: log(crim) ~ medv"),
+                 graf_res(m3, "m3: log(crim) ~ log(medv)"),
+                 graf_res(m4, "m4: log(crim) ~ medv + medv^2"), ncol = 1)
+    ```
+
+    Vamos a comparar los tres modelos
+
+    ```{r}
+    AIC(m2, m3, m4)
+
+    modelos2 <- list(m2 = m2, m3 = m3, m4 = m4)
+    data.frame(
+      modelo = names(modelos2),
+      R2_aj  = sapply(modelos2, function(m) summary(m)$adj.r.squared),
+      BP_p   = sapply(modelos2, function(m) bptest(m)$p.value),
+      SW_p   = sapply(modelos2, function(m) shapiro.test(rstudent(m))$p.value),
+      row.names = NULL
+    )
+    ```
+
+    ¿Qué podemos concluir?
+
+    El modelo m4 es claramente el mejor de los tres. Tiene el menor AIC
+    (678.25), que mejora en unos 34 puntos el de m3 y en unos 69 el de
+    m2, muy por encima de los 10 puntos que se consideran evidencia
+    clara a favor de un modelo. Además, su \$R\^2\$ ajustado pasa de
+    0.282 en m2 a 0.495, de modo que con la parábola se explica casi la
+    mitad de la variabilidad de log(crim).
+
+    En cuanto a las hipótesis, la homocedasticidad no se rechaza en
+    ninguno de los tres modelos (en m4, p-valor = 0.333), y m4 es el
+    único en el que tampoco se rechaza la normalidad (p-valor = 0.064 \>
+    0.05).
+
+    Por tanto, a diferencia del ejercicio 1, aquí sí comepnsa
+    transformar el predictor.
 
 6.  **¿Qué tasa de criminalidad se espera para aquellos barrios con un
     precio mediano de la vivienda de 30000 dolares? ¿Y 10000? ¿Y 100000?
     Calcula e interpreta los intervalos de confianza y de predicción.**
+
+    La variable medv está en miles de dólares, así que los valores de
+    medv son 30, 10 y 100.
+
+    ```{r}
+    range(boston$medv)
+    nuevos <- data.frame(medv = c(30, 10, 100))
+    ```
+
+    El rango de valores de la variable medv va de 7.2 a 50. Por tanto
+    medv=100 está fuera del rango observado.
+
+    Vamos a calcular los intervalos de confianza y predicción primero
+    con el modelo fit2 y después con el modelo elegido, m4.
+
+    ```{r}
+    ic2 <- predict(fit2, nuevos, interval = "confidence", level = 0.95)
+    ip2 <- predict(fit2, nuevos, interval = "prediction", level = 0.95)
+    cbind(medv = nuevos$medv, ic2, ip_lwr = ip2[, "lwr"], ip_upr = ip2[, "upr"])
+    ```
+
+    .....
+
+    ```{r}
+    ic4 <- exp(predict(m4, nuevos, interval = "confidence", level = 0.95))
+    ip4 <- exp(predict(m4, nuevos, interval = "prediction", level = 0.95))
+    cbind(medv = nuevos$medv, ic4, ip_lwr = ip4[, "lwr"], ip_upr = ip4[, "upr"])
+    ```
+
+    ......
 
 # **Ejercicio 3**
 
