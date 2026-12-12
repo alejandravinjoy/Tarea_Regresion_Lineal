@@ -1217,6 +1217,19 @@ medv.**
     summary(stepwise2)$adj.r.squared
     ```
 
+    El modelo final es : crim \~ indus + chas + nox + rm + age + dis +
+    ptratio + lstat + medv
+
+    El nuevo modelo añade la variable nox, los valores de AIC y BIC
+    bajan casi un 50%. El $R^2$ ajustado es 0.832.
+
+    Ahora vamos a probar dos nuevos modelos haciendo transformaciones a
+    variables predictoras. Vamos a probar con el término cuadrático de
+    medv, ya que en el ejercicio 2 mejoraba la linealidad. También vamos
+    a probar a añadir el término cuadrático de la variable lstat, pese a
+    que en el ejercicio 1 no nos proporcionaba ninguna mejora
+    considerable. \#### Término cuadrático de medv
+
     ```{r}
     ajuste_todo3 <- lm(log(crim)~ . + I(medv^2), data=boston)
     stepwise3 <- step(ajuste_todo3, direction = 'both')
@@ -1227,11 +1240,13 @@ medv.**
     formula(stepwise3)
 
     # Comparación con el modelo de 5 variables de RegSubsets
-    AIC(stepwise, stepwise3)
-    BIC(stepwise, stepwise3)
-    summary(stepwise)$adj.r.squared
+    AIC(stepwise2, stepwise3)
+    BIC(stepwise2, stepwise3)
+    summary(stepwise2)$adj.r.squared
     summary(stepwise3)$adj.r.squared
     ```
+
+    #### Término cuadrático de medv y lstat
 
     ```{r}
     ajuste_todo4 <- lm(log(crim)~ . + I(medv^2) + I(lstat^2), data=boston)
@@ -1243,9 +1258,9 @@ medv.**
     formula(stepwise4)
 
     # Comparación con el modelo de 5 variables de RegSubsets
-    AIC(stepwise, stepwise4)
-    BIC(stepwise, stepwise4)
-    summary(stepwise)$adj.r.squared
+    AIC(stepwise2, stepwise4)
+    BIC(stepwise2, stepwise4)
+    summary(stepwise2)$adj.r.squared
     summary(stepwise4)$adj.r.squared
     ```
 
@@ -1267,14 +1282,22 @@ medv.**
       SW_p   = sapply(modelos3, function(m) shapiro.test(rstudent(m))$p.value),
       row.names = NULL
       )
-```
+    ```
 
+    Gráficamente, ninguno de los tres modelos presenta patrones en los
+    residuos, y los tres superan el test de normalidad (Shapiro-Wilk:
+    SW_p). Solo queda algo de heterocedasticidad, que no es
+    significativa al 1 %.
 
-    El modelo final es : crim \~ indus + chas + nox + rm + age + dis +
-    ptratio + lstat + medv
+    Entre stepwise3 y stepwise4, la diferencia es muy pequeña (0.1
+    puntos de AIC).
 
-    El nuevo modelo añade la variable nox, los valores de AIC y BIC
-    bajan casi un 50%. El $R^2$ ajustado es 0.832.
+    ```{r}
+    anova(stepwise3, stepwise4)
+    ```
+
+    El test F confirma que lstat² no aporta información (p = 0.158) y
+    elegimos stepwise3.
 
 5.  **Obtén la predicción de la tasa de criminalidad para un barrio en
     la mediana de los predictores en el modelo escogido. Notar que las
