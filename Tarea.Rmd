@@ -2,9 +2,12 @@
 title: "Tarea Regresión Lineal"
 author: "Alejandra Vinjoy Lliso, Francisco Jiménez Jiménez"
 date: "2026-12-05"
-output: html_document
-editor_options: 
-  markdown: 
+output:
+  pdf_document:
+    latex_engine: xelatex
+  html_document: default
+editor_options:
+  markdown:
     wrap: 72
 ---
 
