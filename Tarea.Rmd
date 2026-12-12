@@ -1136,24 +1136,26 @@ medv.**
     par(mfrow=c(2,2))
     plot(stepwise)
     ```
-      Los gráficos de diagnóstico muestran que no se cumplen las hipótesis
-      del modelo:
 
-      -   Residuals vs Fitted: la línea roja presenta curvatura y la
-          dispersión no es constante. Indica falta de linealidad y 
-          heterocedasticidad.
-      -   Q-Q Residuals: cola derecha pesada (asimetría positiva), no hay
-          normalidad.
-      -   Residuals vs Leverage: las observaciones 60, 179 y 188 tienen
-          residuos grandes (en valor absoluto), pero ninguna supera la 
-          distancia de Cook de 0.5.
-          
+    Los gráficos de diagnóstico muestran que no se cumplen las hipótesis
+    del modelo:
+
+    -   Residuals vs Fitted: la línea roja presenta curvatura y la
+        dispersión no es constante. Indica falta de linealidad y
+        heterocedasticidad.
+    -   Q-Q Residuals: cola derecha pesada (asimetría positiva), no hay
+        normalidad.
+    -   Residuals vs Leverage: las observaciones 60, 179 y 188 tienen
+        residuos grandes (en valor absoluto), pero ninguna supera la
+        distancia de Cook de 0.5.
+
     ### Homocedasticidad
-          
+
     ```{r}
     bptest(stepwise)
     ```
-    El p-valor=2.295e-09 \< 0.05 y rechazamos H0. Hay evidencia 
+
+    El p-valor=2.295e-09 \< 0.05 y rechazamos H0. Hay evidencia
     estadística de heterocedasticidad.
 
     ### Normalidad
@@ -1164,12 +1166,11 @@ medv.**
     ```
 
     En el gráfico QQ podíamos observar colas pesadas y como el p-valor
-    del test de Shapiro es 1.493e-13 \< 0.05 , rechazamos H0 y 
-    no podemos asumir normalidad.
-
+    del test de Shapiro es 1.493e-13 \< 0.05 , rechazamos H0 y no
+    podemos asumir normalidad.
 
     ### Outliers
-    
+
     ```{r}
     sospechosos3 <- which(abs(res_stu3) > 3)
     data.frame(obs = sospechosos3,
@@ -1178,17 +1179,27 @@ medv.**
 
     outlierTest(stepwise)   # H0: la observación no es un outlier (Bonferroni)
     ```
-    
-    Hay 6 observaciones con $|r_i|>3$ (60, 181, 184, 186, 188 y 189). 
-    Salvo la 60, son los barrios con criminalidad muy alta (crim > 19) 
-    que ya aparecían en los ejercicios 1 y 2. Con la corrección de Bonferroni, 
-    el test outlierTest las considera outliers a todas 
-    (p-valores ajustados < 0.05).
 
-
+    Hay 6 observaciones con $|r_i|>3$ (60, 181, 184, 186, 188 y 189).
+    Salvo la 60, son los barrios con criminalidad muy alta (crim \> 19)
+    que ya aparecían en los ejercicios 1 y 2. Con la corrección de
+    Bonferroni, el test outlierTest las considera outliers a todas
+    (p-valores ajustados \< 0.05).
 
 4.  **Emprende ahora las acciones que te parezcan oportunas e indica los
     problemas que has conseguido solucionar o mejorar un poco.**
+
+    Vamos a transformar la variable crim. Veamos con Box-Cox que
+    transformación es la adecuada
+
+    ```{r}
+    b3 <- boxcox(stepwise, lambda = seq(-1, 1, length = 100))
+    lambda3 <- b3$x[which.max(b3$y)]
+    lambda3
+    ```
+
+    Como $\lambda=0$ está dentro del intervalo, optamos por la
+    transformación logarítmica.
 
 5.  **Obtén la predicción de la tasa de criminalidad para un barrio en
     la mediana de los predictores en el modelo escogido. Notar que las
