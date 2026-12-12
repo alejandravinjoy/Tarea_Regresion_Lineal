@@ -1215,8 +1215,13 @@ medv.**
     BIC(stepwise, stepwise2)
     summary(stepwise)$adj.r.squared
     summary(stepwise2)$adj.r.squared
-      
     ```
+
+    El modelo final es : crim \~ indus + chas + nox + rm + age + dis +
+    ptratio + lstat + medv
+
+    El nuevo modelo añade la variable nox, los valores de AIC y BIC
+    bajan casi un 50%. El $R^2$ ajustado es 0.832.
 
 5.  **Obtén la predicción de la tasa de criminalidad para un barrio en
     la mediana de los predictores en el modelo escogido. Notar que las
