@@ -111,40 +111,39 @@ population en porcentaje).
     La suma de los residuos es prácticamente 0 (2.731149e-14), como
     corresponde al ajuste por mínimos cuadrados con intercepto.
 
-    -   Coeficientes:
+    - Coeficientes:
 
-        -   Pendiente (0.42834): por cada punto porcentual más de
-            población de bajo estatus, la tasa de criminalidad esperada
-            aumenta en promedio 0.428 unidades (IC 95%: 0.3559161 a
-            0.5007709).
-        -   Intercepto (-2.62305): sería la criminalidad esperada con
-            lstat = 0. Es negativo, lo cual no tiene sentido real, y
-            además lstat = 0 queda fuera del rango observado , por lo
-            que no tiene interpretación práctica. Se usaría para
-            posicionar correctamente la recta al graficarla.
+      - Pendiente (0.42834): por cada punto porcentual más de población
+        de bajo estatus, la tasa de criminalidad esperada aumenta en
+        promedio 0.428 unidades (IC 95%: 0.3559161 a 0.5007709).
+      - Intercepto (-2.62305): sería la criminalidad esperada con lstat
+        = 0. Es negativo, lo cual no tiene sentido real, y además lstat
+        = 0 queda fuera del rango observado , por lo que no tiene
+        interpretación práctica. Se usaría para posicionar correctamente
+        la recta al graficarla.
 
-    -   Significatividad: Ambos coeficientes son significativos. El test
-        t de la pendiente da t = 11.663 con p-valor \< 2e-16, y el del
-        intercepto t = -5.723 con p-valor = 3.86e-08. Ninguno de los
-        intervalos de confianza contiene el 0.
+    - Significatividad: Ambos coeficientes son significativos. El test t
+      de la pendiente da t = 11.663 con p-valor \< 2e-16, y el del
+      intercepto t = -5.723 con p-valor = 3.86e-08. Ninguno de los
+      intervalos de confianza contiene el 0.
 
-    -   $R^2$: lstat explica el 40.85% de la variabilidad de crim ($R^2$
-        = 0.4085; $R^2$ ajustado = 0.4055). Es un ajuste moderado: queda
-        sin explicar casi el 60% de la variabilidad. $R²$ coincide con
-        el cuadrado del coeficiente de correlación (0.639² = 0.4085).
+    - $R^2$: lstat explica el 40.85% de la variabilidad de crim ($R^2$ =
+      0.4085; $R^2$ ajustado = 0.4055). Es un ajuste moderado: queda sin
+      explicar casi el 60% de la variabilidad. $R²$ coincide con el
+      cuadrado del coeficiente de correlación (0.639² = 0.4085).
 
-    -   Contraste del modelo (F): F = 136.03 con 1 y 197 grados de
-        libertad, p-valor = 3.1e-24. Se rechaza H0\~: $\beta_1 = 0$,
-        luego el modelo es globalmente significativo y existe evidencia
-        estadística de que existe una relación lineal entre crim y
-        lstat. Esto es, lstat aporta información para explicar crim. En
-        regresión simple $F = t^2$ ($11.66^2 = 136.03$), por lo que
-        coincide con el test t de la pendiente.
+    - Contraste del modelo (F): F = 136.03 con 1 y 197 grados de
+      libertad, p-valor = 3.1e-24. Se rechaza H0\~: $\beta_1 = 0$, luego
+      el modelo es globalmente significativo y existe evidencia
+      estadística de que existe una relación lineal entre crim y lstat.
+      Esto es, lstat aporta información para explicar crim. En regresión
+      simple $F = t^2$ ($11.66^2 = 136.03$), por lo que coincide con el
+      test t de la pendiente.
 
-    -   Error estándar residual: 3.40 unidades de crim, elevado frente a
-        la media de crim (1.92), por lo que las predicciones
-        individuales serán poco precisas. Esto, junto con el intercepto
-        negativo, sugiere que el modelo lineal no es del todo adecuado.
+    - Error estándar residual: 3.40 unidades de crim, elevado frente a
+      la media de crim (1.92), por lo que las predicciones individuales
+      serán poco precisas. Esto, junto con el intercepto negativo,
+      sugiere que el modelo lineal no es del todo adecuado.
 
 3.  **Dibuja el diagrama de dispersión, la recta de regresión y las
     bandas de confianza al 90%.**
@@ -186,13 +185,13 @@ population en porcentaje).
     Para realizar nuestro diagnóstico queremos comprobar que los
     residuos cumplen
 
-    -   Linealidad
+    - Linealidad
 
-    -   Homocedasticidad
+    - Homocedasticidad
 
-    -   Normalidad
+    - Normalidad
 
-    -   Outliers e influyentes
+    - Outliers e influyentes
 
     #### Vista general de los gráficos de diagnóstico
 
@@ -201,20 +200,20 @@ population en porcentaje).
     plot(fit)
     ```
 
-    -   Residuals vs Fitted: la línea roja no es horizontal, sino que
-        baja y luego sube (curvatura), y los residuos se abren a la
-        derecha. Indica falta de **linealidad** y de homocedasticidad.
-    -   Q-Q Residuals: los puntos se alejan de la diagonal, sobre todo
-        en la cola derecha, que es mucho más pesada de lo esperado bajo
-        normalidad (asimetría positiva y valores extremos). No parece
-        haber **normalidad**.
-    -   Scale-Location: la línea roja es creciente. Si hubiera
-        homocedasticidad sería horizontal, así que hay
-        **heterocedasticidad**.
-    -   Residuals vs Leverage: algunas observaciones (las etiquetadas,
-        184, 188 y 189 en nuestra salida) tienen residuos estandarizados
-        grandes (entre 3 y 5). Habrá que comprobar si son outliers y si
-        son influyentes.
+    - Residuals vs Fitted: la línea roja no es horizontal, sino que baja
+      y luego sube (curvatura), y los residuos se abren a la derecha.
+      Indica falta de **linealidad** y de homocedasticidad.
+    - Q-Q Residuals: los puntos se alejan de la diagonal, sobre todo en
+      la cola derecha, que es mucho más pesada de lo esperado bajo
+      normalidad (asimetría positiva y valores extremos). No parece
+      haber **normalidad**.
+    - Scale-Location: la línea roja es creciente. Si hubiera
+      homocedasticidad sería horizontal, así que hay
+      **heterocedasticidad**.
+    - Residuals vs Leverage: algunas observaciones (las etiquetadas,
+      184, 188 y 189 en nuestra salida) tienen residuos estandarizados
+      grandes (entre 3 y 5). Habrá que comprobar si son outliers y si
+      son influyentes.
 
     #### Linealidad
 
@@ -448,17 +447,17 @@ population en porcentaje).
 
     Comparado con `fit`, el diagnóstico de reg2 mejora claramente:
 
-    -   **Linealidad:** la línea roja de Residuals vs Fitted es casi
-        horizontal; desaparece la curvatura en forma de U.
-    -   **Homocedasticidad:** ya no hay embudo y Scale-Location solo
-        muestra una ligera ondulación. Breusch-Pagan aún rechaza (p =
-        0.0165), pero la heterocedasticidad es leve.
-    -   **Normalidad:** los puntos del Q-Q siguen la diagonal y solo se
-        separan un poco en los extremos. El p-valor de Shapiro-Wilk pasa
-        de 9.24e-15 a 0.036. Todavía rechaza, pero por muy poco.
-    -   **Outliers e influyentes:** ningún residuo supera 3 en valor
-        absoluto y ningún punto se acerca a las curvas de la distancia
-        de Cook.
+    - **Linealidad:** la línea roja de Residuals vs Fitted es casi
+      horizontal; desaparece la curvatura en forma de U.
+    - **Homocedasticidad:** ya no hay embudo y Scale-Location solo
+      muestra una ligera ondulación. Breusch-Pagan aún rechaza (p =
+      0.0165), pero la heterocedasticidad es leve.
+    - **Normalidad:** los puntos del Q-Q siguen la diagonal y solo se
+      separan un poco en los extremos. El p-valor de Shapiro-Wilk pasa
+      de 9.24e-15 a 0.036. Todavía rechaza, pero por muy poco.
+    - **Outliers e influyentes:** ningún residuo supera 3 en valor
+      absoluto y ningún punto se acerca a las curvas de la distancia de
+      Cook.
 
     Con la respuesta ya transformada, vamos a probar modelar
     transformando lstat.
@@ -567,35 +566,35 @@ medv.**
     La suma de los residuos es prácticamente 0 (6.195044e-14), como
     corresponde al ajuste por mínimos cuadrados con intercepto.
 
-    -   Coeficientes:
-        -   Pendiente (-0.2549801): por cada 1000 dólares más en el
-            valor mediano de la vivienda, la tasa de criminalidad
-            esperada disminuye en promedio unas 0.255 unidades (IC 95%:
-            -0.3133501 a -0.1966102).
-        -   Intercepto (8.5183050): sería la criminalidad esperada con
-            medv = 0. Como medv = 0 queda fuera del rango observado, no
-            tiene interpretación práctica. Se usaría para posicionar
-            correctamente la recta al graficarla.
-    -   Significatividad: Ambos coeficientes son significativos. El test
-        t de la pendiente da t = -8.615 con p-valor = 2.26e-15, y el del
-        intercepto t = 10.506 con p-valor \< 2e-16. Ninguno de los
-        intervalos de confianza contiene el 0.
-    -   $R^2$: medv explica el 27.36% de la variabilidad de crim ($R^2$
-        = 0.2736; $R^2$ ajustado = 0.2699). Es un ajuste bajo: queda sin
-        explicar casi el 73% de la variabilidad. $R^2$ coincide con el
-        cuadrado del coeficiente de correlación (-0.523² = 0.2736).
-    -   Contraste del modelo (F): F = 74.21 con 1 y 197 grados de
-        libertad, p-valor = 2.258e-15. Se rechaza H0: $\beta_1 = 0$,
-        luego el modelo es globalmente significativo. Esto es, medv
-        aporta información para explicar crim. En regresión simple
-        $F = t^2$ ($(-8.615)^2 = 74.21$), por lo que coincide con el
-        test t de la pendiente.
-    -   Error estándar residual: 3.769 unidades de crim, elevado frente
-        a la media de crim (1.92), por lo que las predicciones
-        individuales serán poco precisas. Esto, junto con las
-        predicciones negativas para medv altos y la asimetría de los
-        residuos (máximo 18.5528 frente a mínimo -4.1341), sugiere que
-        el modelo lineal no es adecuado.
+    - Coeficientes:
+      - Pendiente (-0.2549801): por cada 1000 dólares más en el valor
+        mediano de la vivienda, la tasa de criminalidad esperada
+        disminuye en promedio unas 0.255 unidades (IC 95%: -0.3133501 a
+        -0.1966102).
+      - Intercepto (8.5183050): sería la criminalidad esperada con medv
+        = 0. Como medv = 0 queda fuera del rango observado, no tiene
+        interpretación práctica. Se usaría para posicionar correctamente
+        la recta al graficarla.
+    - Significatividad: Ambos coeficientes son significativos. El test t
+      de la pendiente da t = -8.615 con p-valor = 2.26e-15, y el del
+      intercepto t = 10.506 con p-valor \< 2e-16. Ninguno de los
+      intervalos de confianza contiene el 0.
+    - $R^2$: medv explica el 27.36% de la variabilidad de crim ($R^2$ =
+      0.2736; $R^2$ ajustado = 0.2699). Es un ajuste bajo: queda sin
+      explicar casi el 73% de la variabilidad. $R^2$ coincide con el
+      cuadrado del coeficiente de correlación (-0.523² = 0.2736).
+    - Contraste del modelo (F): F = 74.21 con 1 y 197 grados de
+      libertad, p-valor = 2.258e-15. Se rechaza H0: $\beta_1 = 0$, luego
+      el modelo es globalmente significativo. Esto es, medv aporta
+      información para explicar crim. En regresión simple $F = t^2$
+      ($(-8.615)^2 = 74.21$), por lo que coincide con el test t de la
+      pendiente.
+    - Error estándar residual: 3.769 unidades de crim, elevado frente a
+      la media de crim (1.92), por lo que las predicciones individuales
+      serán poco precisas. Esto, junto con las predicciones negativas
+      para medv altos y la asimetría de los residuos (máximo 18.5528
+      frente a mínimo -4.1341), sugiere que el modelo lineal no es
+      adecuado.
 
 3.  **Dibuja el diagrama de dispersión, la recta de regresión y las
     bandas de predicción al 90%.**
@@ -662,13 +661,13 @@ medv.**
 
     Comprobamos, como en el ejercicio 1, que los residuos cumplen
 
-    -   Linealidad
+    - Linealidad
 
-    -   Homocedasticidad
+    - Homocedasticidad
 
-    -   Normalidad
+    - Normalidad
 
-    -   Outliers e influyentes
+    - Outliers e influyentes
 
     ### Vista general de los gráficos de diagnóstico
 
@@ -681,17 +680,16 @@ medv.**
     Los gráficos de diagnóstico muestran que no se cumplen las hipótesis
     del modelo:
 
-    -   Residuals vs Fitted: la línea roja presenta curvatura y la
-        dispersión no es constante (los residuos se abren hacia los
-        valores ajustados altos, que corresponden a medv bajo). Indica
-        falta de linealidad y heterocedasticidad.
-    -   Q-Q Residuals: cola derecha pesada (asimetría positiva), no hay
-        normalidad.
-    -   Scale-Location: tendencia creciente, lo que indica
-        heterocedasticidad.
-    -   Residuals vs Leverage: las observaciones 184, 188 y 189 tienen
-        residuos grandes, pero ninguna supera la distancia de Cook de
-        0.5.
+    - Residuals vs Fitted: la línea roja presenta curvatura y la
+      dispersión no es constante (los residuos se abren hacia los
+      valores ajustados altos, que corresponden a medv bajo). Indica
+      falta de linealidad y heterocedasticidad.
+    - Q-Q Residuals: cola derecha pesada (asimetría positiva), no hay
+      normalidad.
+    - Scale-Location: tendencia creciente, lo que indica
+      heterocedasticidad.
+    - Residuals vs Leverage: las observaciones 184, 188 y 189 tienen
+      residuos grandes, pero ninguna supera la distancia de Cook de 0.5.
 
     ### Linealidad
 
@@ -870,15 +868,15 @@ medv.**
     Comparado con fit2, el diagnóstico de m2 mejora claramente, salvo en
     la linealidad:
 
-    -   **Homocedasticidad:** el p-valor de Breusch-Pagan pasa de
-        3.98e-06 a 0.889. Ya no se rechaza.
-    -   **Normalidad:** el p-valor de Shapiro-Wilk pasa de 6.9e-18 a
-        1.8e-04. Mejora mucho, aunque todavía se rechaza.
-    -   **Outliers e influyentes:** ningún residuo supera 3 en valor
-        absoluto y la distancia de Cook máxima es 0.097.
-    -   **Linealidad:** no se arregla. En Residuals vs Fitted sigue
-        habiendo una clara forma de U, así que probamos a transformar
-        medv.
+    - **Homocedasticidad:** el p-valor de Breusch-Pagan pasa de 3.98e-06
+      a 0.889. Ya no se rechaza.
+    - **Normalidad:** el p-valor de Shapiro-Wilk pasa de 6.9e-18 a
+      1.8e-04. Mejora mucho, aunque todavía se rechaza.
+    - **Outliers e influyentes:** ningún residuo supera 3 en valor
+      absoluto y la distancia de Cook máxima es 0.097.
+    - **Linealidad:** no se arregla. En Residuals vs Fitted sigue
+      habiendo una clara forma de U, así que probamos a transformar
+      medv.
 
     Probamos ahora a transformar medv.
 
@@ -949,19 +947,19 @@ medv.**
     cbind(medv = nuevos$medv, ic2, ip_lwr = ip2[, "lwr"], ip_upr = ip2[, "upr"])
     ```
 
-    -   Para medv=30, tenemos una criminalidad media esperada de 0.869,
-        con IC95% (0.289,1.449) y un intervalo de predicción
-        (-6.586,8.324) que incluye valores negativos, imposibles para
-        una tasa de criminalidad.
+    - Para medv=30, tenemos una criminalidad media esperada de 0.869,
+      con IC95% (0.289,1.449) y un intervalo de predicción
+      (-6.586,8.324) que incluye valores negativos, imposibles para una
+      tasa de criminalidad.
 
-    -   Para medv=10, tenemos una criminalidad media esperada de 5.969,
-        con IC95% (4.903,7.0339) y un IP (-1.540,133.477). Podemos
-        observar como la criminalidad media aquí, es bastante mayor que
-        para medv=30.
+    - Para medv=10, tenemos una criminalidad media esperada de 5.969,
+      con IC95% (4.903,7.0339) y un IP (-1.540,13.477). Podemos
+      observar como la criminalidad media aquí, es bastante mayor que
+      para medv=30.
 
-    -   Para medv=100, tenemos una predicción de -16.98, con los dos
-        intervalos negativos, lo cuál no tiene sentido. Recordemos que
-        medv=100 está fuera del rango de datos observados.
+    - Para medv=100, tenemos una predicción de -16.98, con los dos
+      intervalos negativos, lo cuál no tiene sentido. Recordemos que
+      medv=100 está fuera del rango de datos observados.
 
     ```{r}
     ic4 <- exp(predict(m4, nuevos, interval = "confidence", level = 0.95))
@@ -969,19 +967,19 @@ medv.**
     cbind(medv = nuevos$medv, ic4, ip_lwr = ip4[, "lwr"], ip_upr = ip4[, "upr"])
     ```
 
-    -   Para medv=30, tenemos una criminalidad media esperada de 0.107,
-        con IC95% (0.084, 0.137). Esto es coherente con los datos y
-        antes con el modelo lineal estábamos sobreestimando mucho la
-        criminalidad (0.869).
+    - Para medv=30, tenemos una criminalidad media esperada de 0.107,
+      con IC95% (0.084, 0.137). Esto es coherente con los datos y antes
+      con el modelo lineal estábamos sobreestimando mucho la
+      criminalidad (0.869).
 
-    -   Para medv=10, tenemos una criminalidad media esperada de 12.58,
-        con IC95% ((7.21, 21.96) e IP (0.89, 178.0). Es más de 100 veces
-        la de medv = 30, lo que refleja que la criminalidad se concentra
-        en los barrios con viviendas baratas.
+    - Para medv=10, tenemos una criminalidad media esperada de 12.58,
+      con IC95% ((7.21, 21.96) e IP (0.89, 178.0). Es más de 100 veces
+      la de medv = 30, lo que refleja que la criminalidad se concentra
+      en los barrios con viviendas baratas.
 
-    -   Para medv=100, tenemos una predicción de 2.3\*10\^12, lo cuál es
-        absurdo. Concluimos que no se puede dar una predicción fiable de
-        medv=100.
+    - Para medv=100, tenemos una predicción de 2.3\*10\^12, lo cuál es
+      absurdo. Concluimos que no se puede dar una predicción fiable de
+      medv=100.
 
 # **Ejercicio 3**
 
@@ -1040,22 +1038,22 @@ medv.**
 
     **Interpretación coeficientes**
 
-    -   indus(0.239): por cada punto porcentual más de suelo industrial,
-        la criminalidad media aumenta 0.24.
+    - indus(0.239): por cada punto porcentual más de suelo industrial,
+      la criminalidad media aumenta 0.24.
 
-    -   chas(-2.2.65): los barrios junto al río tienen de media 2.27
-        unidades menos de criminalidad que los que no están (que son la
-        referencia).
+    - chas(-2.2.65): los barrios junto al río tienen de media 2.27
+      unidades menos de criminalidad que los que no están (que son la
+      referencia).
 
-    -   rm (1.666): manteniendo constantes las demás variables, por cada
-        habitación más por vivienda la criminalidad media aumenta 1.67.
+    - rm (1.666): manteniendo constantes las demás variables, por cada
+      habitación más por vivienda la criminalidad media aumenta 1.67.
 
-    -   ptratio (0.545): por cada alumno más por profesor, la
-        criminalidad media aumenta 0.55, lo cuál tiene sentido, ya que
-        indica barrios con menos recursos.
+    - ptratio (0.545): por cada alumno más por profesor, la criminalidad
+      media aumenta 0.55, lo cuál tiene sentido, ya que indica barrios
+      con menos recursos.
 
-    -   lstat (0.387): por cada punto porcentual más de población de
-        bajo estatusm la criminalidad aumenta 0.39.
+    - lstat (0.387): por cada punto porcentual más de población de bajo
+      estatusm la criminalidad aumenta 0.39.
 
     **¿Es útil el modelo?** El test global F da 54.02 con 5 y 193 grados
     de libertad y su p-valor \< 2.2e-16 por tanto se rechaza H0 y algún
@@ -1069,11 +1067,45 @@ medv.**
 2.  **Selecciona el mejor modelo con el método stepwise. Indica
     brevemente en que consiste esta metodología y contesta a las
     siguientes preguntas:**
+    
+    La selección *stepwise* parte del modelo completo  y en cada paso elimina 
+    o vuelve a añadir el predictor que más reduce el AIC.
+    Se detiene cuando ningún cambio lo mejora. Es un modelo que no explora todos 
+    los subconjuntos, así que no garantiza encontrar el mejor modelo posible.
+    
+    ```{r}
+    ajuste_todo <- lm(crim ~ . , data = boston)
+    stepwise <- step(ajuste_todo, direction = 'both')
+    summary(traza)
+
+    # Comparación con el modelo de 5 variables de RegSubsets
+    AIC(fit3, stepwise)
+    BIC(fit3, stepwise)
+    summary(fit3)$adj.r.squared
+    summary(stepwise)$adj.r.squared
+    summary(stepwise)$r.squared      # varianza explicada
+    ```
+    
+    
 
     1.  **¿Qué modelo piensas que es mejor? (Entre este y el/los
         obtenido/s mediante Regsubsets).**
+        
+        Nos quedamos con el de stepwise porque tiene menor AIC que el de 
+        RegSubsets y mayor R² ajustado. El BIC prefiere el de 5 variables, 
+        ya que penaliza más tener tantas, pero tampoco hay tanta mejoría.
+        
     2.  **¿Qué% de la varianza de crim explica el modelo?**
+    
+        Explica un 60.3 % de la varianza de crim ($R^2$ = 0.603).
+    
     3.  **¿Cuál es el efecto de la variable chas sobre crim?**
+    
+        Los barrios que limitan con el río tienen de media unas 
+        2.24 unidades menos de criminalidad que el resto, con las 
+        demás variables constantes. 
+        El efecto es significativo (p = 0.0002 < 0.01).
+        
 
 3.  **Con el modelo obtenido con stepwise, realiza el diagnóstico de tu
     modelo, sin emprender ninguna acción, e indica los problemas que
