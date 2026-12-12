@@ -1077,6 +1077,7 @@ medv.**
     modelo posible.
 
     ```{r}
+    ajuste_todo <- lm(crim~ ., data=boston)
     stepwise <- step(ajuste_todo, direction = 'both')
     summary(stepwise)
 
