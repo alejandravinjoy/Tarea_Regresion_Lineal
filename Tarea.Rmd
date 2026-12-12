@@ -1101,10 +1101,21 @@ medv.**
         crim ~ indus + chas + rm + age + dis + ptratio + lstat + medv
         ```
 
-        Nos quedamos con el de stepwise porque tiene menor AIC que el de
-        RegSubsets y mayor R² ajustado. El BIC prefiere el de 5
-        variables, ya que penaliza más tener tantas, pero tampoco hay
-        tanta mejoría.
+        Nos quedamos con el de **stepwise**:
+
+        -   Tiene menor AIC (990.6 frente a 994.2) y mayor $R^2$
+            ajustado (0.586 frente a 0.572).
+        -   Lo eligen tres de los cuatro criterios: AIC (stepwise),
+            $R^2$ ajustado y $C_p$. Solo el BIC, que penaliza más la
+            complejidad, prefiere el de 5 variables (1017.3 frente a
+            1023.5).
+        -   El objetivo es un modelo **predictivo**, y el AIC y el $C_p$
+            están pensados para eso, mientras que el BIC favorece el
+            modelo más sencillo.
+
+        Como contrapartida, añade 3 variables (age, dis y medv) para
+        ganar poco más de 2 puntos de $R^2$ (0.603 frente a 0.583), y
+        `age` no es significativa (p-valor = 0.156).
 
     2.  **¿Qué% de la varianza de crim explica el modelo?**
 
@@ -1120,6 +1131,11 @@ medv.**
 3.  **Con el modelo obtenido con stepwise, realiza el diagnóstico de tu
     modelo, sin emprender ninguna acción, e indica los problemas que
     presenta.**
+
+    ```{r, fig.width = 6, fig.height = 5, fig.align = "center"}
+    par(mfrow=c(2,2))
+    plot(stepwise)
+    ```
 
 4.  **Emprende ahora las acciones que te parezcan oportunas e indica los
     problemas que has conseguido solucionar o mejorar un poco.**
