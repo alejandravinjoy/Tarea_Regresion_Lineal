@@ -1201,6 +1201,23 @@ medv.**
     Como $\lambda=0$ está dentro del intervalo, optamos por la
     transformación logarítmica.
 
+    ```{r}
+    ajuste_todo2 <- lm(log(crim)~ ., data=boston)
+    stepwise2 <- step(ajuste_todo2, direction = 'both')
+    summary(stepwise2)
+
+    #Modelo final de 'both'
+    cat('\n\nEl modelo final es :\n')
+    formula(stepwise2)
+
+    # Comparación con el modelo de 5 variables de RegSubsets
+    AIC(stepwise, stepwise2)
+    BIC(stepwise, stepwise2)
+    summary(stepwise)$adj.r.squared
+    summary(stepwise2)$adj.r.squared
+      
+    ```
+
 5.  **Obtén la predicción de la tasa de criminalidad para un barrio en
     la mediana de los predictores en el modelo escogido. Notar que las
     variables categóricas se tratan de diferente manera, no hay
