@@ -481,8 +481,8 @@ population en porcentaje).
     }
 
     grid.arrange(graf_res(reg2, "reg2: log(crim) ~ lstat"),
-                 graf_res(reg3, "reg3: log(crim) ~ log(lstat)"),
-                 graf_res(reg4, "reg4: log(crim) ~ lstat + lstat^2"), ncol = 1)
+                 graf_res(reg3, "reg3: log(crim) ~ lstat + I(lstat^2)"),
+                 graf_res(reg4, "reg4: log(crim) ~ lstat + I(log(lstat)"), ncol = 1)
     ```
 
     Comparamos los modelos con AIC, ya que no son anidados.
@@ -949,7 +949,19 @@ medv.**
     cbind(medv = nuevos$medv, ic2, ip_lwr = ip2[, "lwr"], ip_upr = ip2[, "upr"])
     ```
 
-    .....
+    -   Para medv=30, tenemos una criminalidad media esperada de 0.869,
+        con IC95% (0.289,1.449) y un intervalo de predicción
+        (-6.586,8.324) que incluye valores negativos, imposibles para
+        una tasa de criminalidad.
+
+    -   Para medv=10, tenemos una criminalidad media esperada de 5.969,
+        con IC95% (4.903,7.0339) y un IP (-1.540,133.477). Podemos
+        observar como la criminalidad media aquí, es bastante mayor que
+        para medv=30.
+
+    -   Para medv=100, tenemos una predicción de -16.98, con los dos
+        intervalos negativos, lo cuál no tiene sentido. Recordemos que
+        medv=100 está fuera del rango de datos observados.
 
     ```{r}
     ic4 <- exp(predict(m4, nuevos, interval = "confidence", level = 0.95))
@@ -957,7 +969,19 @@ medv.**
     cbind(medv = nuevos$medv, ic4, ip_lwr = ip4[, "lwr"], ip_upr = ip4[, "upr"])
     ```
 
-    ......
+    -   Para medv=30, tenemos una criminalidad media esperada de 0.107,
+        con IC95% (0.084, 0.137). Esto es coherente con los datos y
+        antes con el modelo lineal estábamos sobreestimando mucho la
+        criminalidad (0.869).
+
+    -   Para medv=10, tenemos una criminalidad media esperada de 12.58,
+        con IC95% ((7.21, 21.96) e IP (0.89, 178.0). Es más de 100 veces
+        la de medv = 30, lo que refleja que la criminalidad se concentra
+        en los barrios con viviendas baratas.
+
+    -   Para medv=100, tenemos una predicción de 2.3\*10\^12, lo cuál es
+        absurdo. Concluimos que no se puede dar una predicción fiable de
+        medv=100.
 
 # **Ejercicio 3**
 
@@ -965,21 +989,99 @@ medv.**
     predictivo de crim, según los criterios R2, BIC y CP, utilizando la
     metodología RegSubsets. Indica brevemente en que consiste esta
     metodología.**
+
+    ```{r}
+    #Pasamos a factor la variable chas (binaria)
+    str(boston)
+    boston$chas <- factor(boston$chas)
+    ```
+
+    La metodología RegSubsets consiste en para cada tamaño $k=1,2,..,p$
+    buscar entre todos los modelos con $k$ predictores el que tiene
+    menor suma de cuadrados residual ( mayor $R^2$), el mínimo BIC o el
+    mínimo $C_p$ de Mallows.
+
+    ```{r}
+    library(leaps)
+    ajuste.todo <- regsubsets(crim~ ., data=boston, nvmax=10)
+    resumen <- summary(ajuste.todo)
+    resultado <- cbind(resumen$rsq, resumen$adjr2, resumen$cp, resumen$bic)
+    colnames(resultado) <- c("Rsq", "RsqAdj", "Cp", "BIC")
+    round(resultado, 3)
+    ```
+
+    ```{r,fig.width = 9, fig.height = 3.5, fig.align = "center"}
+    par(mfrow = c(1, 3))
+    plot(1:10, resumen$adjr2, xlab = "# Variables", main = "Coef. Det. Ajustado", type = "b")
+    abline(v = which.max(resumen$adjr2), col = 2) # máximo
+    plot(1:10, resumen$cp, xlab = "# Variables", main = "Cp de Mallows", type = "b")
+    abline(v = which.min(resumen$cp), col = 2) # mínimo
+    plot(1:10, resumen$bic, xlab = "# Variables", main = "BIC", type = "b")
+    abline(v = which.min(resumen$bic), col = 2) # mínimo
+    c(R2aj = which.max(resumen$adjr2), Cp = which.min(resumen$cp), BIC = which.min(resumen$bic))
+    ```
+
+    Nos quedamos con el modelo pequeño de 5 variables de BIC.
+
     1.  **¿Qué variables incluye el modelo obtenido? (Seleccionar el
         criterio que más os guste). Interpreta los coeficientes
-        obtenidos. ¿Tienen todas sentido?. ¿Son significativos?.**
+        obtenidos. ¿Tienen todas sentido?. ¿Son significativos?.** \`
+
+    ```{r}
+    coef(ajuste.todo, id = 5)   # mejor modelo de 5 variables (el de BIC)
+    fit3 <- lm(crim ~ indus + chas + rm + ptratio + lstat, data = boston)
+    summary(fit3)
+    ```
+
+    El modelo incluye las variables indus, chas, rm, ptratio y lstat:
+
+    crim=-24.23 + 0.239indus - 2.265 chas + 1.666rm +0.545 ptratio+
+    0.387 lstat
+
+    **Interpretación coeficientes**
+
+    -   indus(0.239): por cada punto porcentual más de suelo industrial,
+        la criminalidad media aumenta 0.24.
+
+    -   chas(-2.2.65): los barrios junto al río tienen de media 2.27
+        unidades menos de criminalidad que los que no están (que son la
+        referencia).
+
+    -   rm (1.666): manteniendo constantes las demás variables, por cada
+        habitación más por vivienda la criminalidad media aumenta 1.67.
+
+    -   ptratio (0.545): por cada alumno más por profesor, la
+        criminalidad media aumenta 0.55, lo cuál tiene sentido, ya que
+        indica barrios con menos recursos.
+
+    -   lstat (0.387): por cada punto porcentual más de población de
+        bajo estatusm la criminalidad aumenta 0.39.
+
+    **¿Es útil el modelo?** El test global F da 54.02 con 5 y 193 grados
+    de libertad y su p-valor \< 2.2e-16 por tanto se rechaza H0 y algún
+    predictor es útil.
+
+    **¿Son necesarios todos?** Si, ya que todos los tests t tienen
+    p-valores menores que 0.001.
+
+    **¿Cuánto explica?** $R^2$=0.583
+
 2.  **Selecciona el mejor modelo con el método stepwise. Indica
     brevemente en que consiste esta metodología y contesta a las
     siguientes preguntas:**
+
     1.  **¿Qué modelo piensas que es mejor? (Entre este y el/los
         obtenido/s mediante Regsubsets).**
     2.  **¿Qué% de la varianza de crim explica el modelo?**
     3.  **¿Cuál es el efecto de la variable chas sobre crim?**
+
 3.  **Con el modelo obtenido con stepwise, realiza el diagnóstico de tu
     modelo, sin emprender ninguna acción, e indica los problemas que
     presenta.**
+
 4.  **Emprende ahora las acciones que te parezcan oportunas e indica los
     problemas que has conseguido solucionar o mejorar un poco.**
+
 5.  **Obtén la predicción de la tasa de criminalidad para un barrio en
     la mediana de los predictores en el modelo escogido. Notar que las
     variables categóricas se tratan de diferente manera, no hay
