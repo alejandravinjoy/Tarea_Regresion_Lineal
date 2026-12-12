@@ -1217,6 +1217,59 @@ medv.**
     summary(stepwise2)$adj.r.squared
     ```
 
+    ```{r}
+    ajuste_todo3 <- lm(log(crim)~ . + I(medv^2), data=boston)
+    stepwise3 <- step(ajuste_todo3, direction = 'both')
+    summary(stepwise3)
+
+    #Modelo final de 'both'
+    cat('\n\nEl modelo final es :\n')
+    formula(stepwise3)
+
+    # Comparación con el modelo de 5 variables de RegSubsets
+    AIC(stepwise, stepwise3)
+    BIC(stepwise, stepwise3)
+    summary(stepwise)$adj.r.squared
+    summary(stepwise3)$adj.r.squared
+    ```
+
+    ```{r}
+    ajuste_todo4 <- lm(log(crim)~ . + I(medv^2) + I(lstat^2), data=boston)
+    stepwise4 <- step(ajuste_todo4, direction = 'both')
+    summary(stepwise4)
+
+    #Modelo final de 'both'
+    cat('\n\nEl modelo final es :\n')
+    formula(stepwise4)
+
+    # Comparación con el modelo de 5 variables de RegSubsets
+    AIC(stepwise, stepwise4)
+    BIC(stepwise, stepwise4)
+    summary(stepwise)$adj.r.squared
+    summary(stepwise4)$adj.r.squared
+    ```
+
+    ```{r}
+    grid.arrange(graf_res(stepwise2, "m2: log(crim) ~ medv"),
+             graf_res(stepwise3, "m3: log(crim) ~ log(medv)"),
+             graf_res(stepwise4, "m4: log(crim) ~ medv + medv^2"), ncol = 1)
+    ```
+
+    ```{r}
+    AIC(stepwise2, stepwise3, stepwise4)
+
+    modelos3 <- list(stepwise2 = stepwise2, stepwise3 = stepwise3, 
+                     stepwise4 = stepwise4)
+    data.frame(
+      modelo = names(modelos3),
+      R2_aj  = sapply(modelos3, function(m) summary(m)$adj.r.squared),
+      BP_p   = sapply(modelos3, function(m) bptest(m)$p.value),
+      SW_p   = sapply(modelos3, function(m) shapiro.test(rstudent(m))$p.value),
+      row.names = NULL
+      )
+```
+
+
     El modelo final es : crim \~ indus + chas + nox + rm + age + dis +
     ptratio + lstat + medv
 
